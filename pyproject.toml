@@ -1,0 +1,12 @@
+[project]
+name = "magic-academy"
+version = "0.1.0"
+description = "Agent-based simulation of how types of magic flourish in an academy"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pandas", "matplotlib"]
+
+[project.scripts]
+academy = "academy.__main__:main"
+
+[tool.setuptools]
+packages = ["academy"]
