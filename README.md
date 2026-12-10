@@ -28,7 +28,7 @@ python -m academy run --open                       # a new random history (150 y
 python -m academy run --seed 3 --open              # a specific history again
 python -m academy run --years 1000                 # a millennium (~20 s)
 python -m academy run --set stigma_mode=emergent   # change any setting
-python -m academy view --from 1 --to 1000          # viewer for all of a long run (~25 MB)
+python -m academy run --summary                    # also print the outcome metrics (spoilers!)
 ```
 
 **Seeds:** the same seed with the same settings replays the exact same history — every name,
@@ -265,8 +265,15 @@ python -m academy view --from 400 --to 600         # choose which years the view
   (in another color) while you follow someone else — up to 3 pinned lines to compare. The *Lineages
   on campus* card shows how many of each line are at the academy right now, how they're spread
   across departments (colored bar), and a chart of the line's presence over the whole window.
-- Controls: Play/Pause (space), ◀ ▶ (arrow keys), timeline slider, speed 0.5×–8×. Windows longer
-  than 250 years use one frame per year; the default window for long runs is the last 200 years.
+- **No spoilers by default.** You only see what has happened up to the current year: the share chart
+  and lineage charts draw up to the playhead, a followed person's timeline, death year, spouse,
+  children and heirs appear only once they happen, and search and "People worth following" only
+  offer people alive so far (prodigies so far, current heads, this year's first-years). Tick
+  **show the future (spoilers)** to see everything; the viewer remembers your choice. `run` prints no
+  outcomes either (`--summary` does); `chronicle.md`, `shares.png` and `notable` are full of spoilers.
+- Controls: Play/Pause (space), ◀ ▶ (arrow keys), timeline slider, speed 0.5×–8×. The viewer covers
+  the whole run (a 1000-year run is ~30 MB); windows longer than 250 years use one frame per year.
+  `--from` / `--to` pick a narrower window.
 
 ---
 

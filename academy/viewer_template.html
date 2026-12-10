@@ -128,6 +128,7 @@ button.x { padding: 0 8px; font-size: 12px; }
   <label class="tog"><input type="checkbox" id="tFriends" checked> friendships</label>
   <label class="tog"><input type="checkbox" id="tRivals" checked> rivalries</label>
   <label class="tog"><input type="checkbox" id="tMentors"> mentors</label>
+  <label class="tog" title="Off: you only see what has happened so far"><input type="checkbox" id="tSpoil"> show the future (spoilers)</label>
 </div>
 <main>
   <section class="card">
@@ -198,7 +199,16 @@ const DATA = /*__DATA__*/null;
   }
   for (const k in kids) kids[k].sort((a, b) => D.people[a][PC.birth] - D.people[b][PC.birth]);
   const nameOf = (id) => (id === -2 ? "an outsider" : D.people[id] ? D.people[id][PC.name] : "someone unrecorded");
-  const lifespan = (p) => (p.death >= 0 ? `${p.birth}–${p.death}` : `b. ${p.birth}`);
+  // spoilers off (default): only what has happened up to the current year is shown
+  let spoilers = false;
+  try { spoilers = localStorage.getItem("academy-spoilers") === "1"; } catch (e) { /* private mode */ }
+  const known = (y) => spoilers || y <= year;
+  const lifespan = (p) => {
+    if (!known(p.birth)) return "not yet born";
+    return p.death >= 0 && known(p.death) ? `${p.birth}–${p.death}` : `b. ${p.birth}`;
+  };
+  const childVisible = (c) => known(P(c).birth);
+  const protegeVisible = (c) => P(c).admitted >= 0 && known(P(c).admitted + 1);
 
   // ---------- theme tokens
   let T = {};
@@ -390,8 +400,11 @@ const DATA = /*__DATA__*/null;
   function tag(id) {
     const p = P(id); if (!p) return "";
     const bits = [];
-    if (p.admitted >= 0) bits.push(`★ ${DEPTS[p.major >= 0 ? p.major : p.first_major]}${p.master ? " master" : ""}`);
-    if (p.death >= 0) bits.push(`† ${p.death}`);
+    if (p.admitted >= 0 && known(p.admitted)) {
+      const done = p.left >= 0 && known(p.left);
+      bits.push(`★ ${DEPTS[done && p.major >= 0 ? p.major : p.first_major]}${done && p.master ? " master" : ""}`);
+    }
+    if (p.death >= 0 && known(p.death)) bits.push(`† ${p.death}`);
     return bits.length ? ` <span class="muted">(${bits.join(", ")})</span>` : ` <span class="muted">(b. ${p.birth})</span>`;
   }
   function statsHTML(p) {
@@ -468,12 +481,13 @@ const DATA = /*__DATA__*/null;
       const c = l.series[fi], total = c.reduce((a, b) => a + b, 0);
       const depts = c.filter((x) => x > 0).length;
       let peak = 0, peakI = 0;
-      l.series.forEach((x, i) => { const v = x.reduce((a, b) => a + b, 0); if (v > peak) { peak = v; peakI = i; } });
+      l.series.forEach((x, i) => { if (!spoilers && i > fi) return; const v = x.reduce((a, b) => a + b, 0); if (v > peak) { peak = v; peakI = i; } });
+      const born = spoilers ? l.members.size : [...l.members].filter((id) => P(id) && known(P(id).birth)).length;
       const kind = l.kind === "blood" ? "family line" : l.kind === "teaching" ? "teaching line" : "family & teaching line";
       return `<div class="lin"><div class="hd"><span class="ring" style="border-color:${l.color}"></span>
           <span class="t"><button class="link" data-follow="${l.root}">${esc(nameOf(l.root))}</button>'s ${kind}${pinned ? "" : ' <span class="muted">(following)</span>'}</span>
           ${pinned ? `<button class="x" data-unring="${pj}" aria-label="Unpin">✕</button>` : ""}</div>
-        <div class="now">${l.members.size} people in the line · <b>${total}</b> at the academy now${total ? `, across ${depts} department${depts > 1 ? "s" : ""}` : ""} · peak ${peak} (year ${F.y[peakI]})</div>
+        <div class="now">${born} people in the line${spoilers ? "" : " so far"} · <b>${total}</b> at the academy now${total ? `, across ${depts} department${depts > 1 ? "s" : ""}` : ""} · peak ${peak} (year ${F.y[peakI]})${spoilers ? "" : " so far"}</div>
         <div class="split">${c.map((v, m) => v ? `<span title="${DEPTS[m]}: ${v}" style="flex:${v};background:${COLORS[m]}"></span>` : "").join("")}</div>
         <canvas data-lin="${j}" aria-label="Members of the line at the academy over time"></canvas></div>`;
     }).join("");
@@ -481,8 +495,10 @@ const DATA = /*__DATA__*/null;
   }
   function drawLineChart(cv, l) {
     const r = cv.getBoundingClientRect(), w = (cv.width = r.width * dpr), h = (cv.height = r.height * dpr);
-    const ctx = cv.getContext("2d"), max = Math.max(1, ...l.series.map((x) => x.reduce((a, b) => a + b, 0)));
+    const upto = spoilers ? NF - 1 : fi;
+    const ctx = cv.getContext("2d"), max = Math.max(1, ...l.series.slice(0, upto + 1).map((x) => x.reduce((a, b) => a + b, 0)));
     const x = (i) => (i / Math.max(NF - 1, 1)) * w;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, x(upto) + 1, h); ctx.clip();   // no future
     const base = new Array(NF).fill(0);
     for (let m = 0; m < N; m++) {
       if (!l.series.some((c) => c[m])) continue;
@@ -492,6 +508,7 @@ const DATA = /*__DATA__*/null;
       ctx.closePath(); ctx.fillStyle = COLORS[m]; ctx.fill();
       for (let i = 0; i < NF; i++) base[i] += l.series[i][m];
     }
+    ctx.restore();
     ctx.fillStyle = T.ink; ctx.fillRect(x(fi) - dpr, 0, 2 * dpr, h);
   }
   document.addEventListener("click", (e) => {
@@ -505,8 +522,8 @@ const DATA = /*__DATA__*/null;
     if (key === lastRenderKey) return;
     lastRenderKey = key;
     const p = P(focus);
-    const tl = D.timelines[focus] || basicTimeline(p);
-    const hs = heirs(focus);
+    const tl = (D.timelines[focus] || basicTimeline(p)).filter(([y]) => known(y));
+    const hs = heirs(focus).filter((h) => ((kids[focus] || []).includes(h) ? childVisible(h) : protegeVisible(h)));
     const ment = [];
     let m = p.mentor;
     while (m >= 0 && ment.length < 4 && D.people[m]) { ment.push(m); m = P(m).mentor; }
@@ -538,12 +555,12 @@ const DATA = /*__DATA__*/null;
         `<li class="${y > year ? "future" : y === year ? "now" : ""}" data-year="${y}"><span class="y">Year ${y}</span><span>${t}</span></li>`).join("")}</ul></div>
       <details open><summary>Family</summary><div class="tree">
         <div><span class="lbl">Parents</span>${[p.parent1, p.parent2].filter((x) => x !== -1).map((x) => plink(x)).join(" & ") || "unrecorded"}</div>
-        <div><span class="lbl">Spouse</span>${p.spouse === -1 ? "—" : plink(p.spouse)}</div>
-        <div><span class="lbl">Children</span>${(kids[focus] || []).map((c) => plink(c, tag(c))).join(", ") || "—"}</div>
+        <div><span class="lbl">Spouse</span>${p.spouse === -1 || !known(p.married) ? "—" : plink(p.spouse)}</div>
+        <div><span class="lbl">Children</span>${(kids[focus] || []).filter(childVisible).map((c) => plink(c, tag(c))).join(", ") || "—"}</div>
       </div></details>
-      <details ${ment.length || (proteges[focus] || []).length ? "open" : ""}><summary>Teaching lineage</summary><div class="tree">
+      <details ${ment.length || (proteges[focus] || []).filter(protegeVisible).length ? "open" : ""}><summary>Teaching lineage</summary><div class="tree">
         <div><span class="lbl">Mentors</span>${ment.map((x) => plink(x)).join(" ← ") || "—"}</div>
-        <div><span class="lbl">Protégés</span>${(proteges[focus] || []).map((c) => plink(c, tag(c))).join(", ") || "—"}</div>
+        <div><span class="lbl">Protégés</span>${(proteges[focus] || []).filter(protegeVisible).map((c) => plink(c, tag(c))).join(", ") || "—"}</div>
       </div></details>`;
     $("fbody").innerHTML = html;
     const cur = $("timeline").querySelector("li.now") || [...$("timeline").querySelectorAll("li:not(.future)")].pop();
@@ -573,18 +590,36 @@ const DATA = /*__DATA__*/null;
     const q = e.target.value.trim().toLowerCase();
     const box = $("suggest");
     if (q.length < 2) { box.style.display = "none"; return; }
-    const hits = allNames.filter((x) => x[2].includes(q)).slice(0, 10);
+    const hits = allNames.filter((x) => x[2].includes(q) && known(D.people[x[0]][PC.birth])).slice(0, 10);
     box.innerHTML = hits.map(([id, n]) => `<div data-follow="${id}">${esc(n)} <span class="muted">${lifespan(P(id))}</span></div>`).join("")
-      || `<div class="muted">No one by that name in this window.</div>`;
+      || `<div class="muted">No one by that name${spoilers ? " in this window" : " yet"}.</div>`;
     box.style.display = "block";
   });
   document.addEventListener("click", (e) => { if (!e.target.closest("#search-wrap")) $("suggest").style.display = "none"; });
-  for (const [title, list] of Object.entries(D.notable)) {
-    if (!list.length) continue;
-    const g = document.createElement("optgroup"); g.label = title;
-    for (const [id, why] of list) { const o = document.createElement("option"); o.value = id; o.textContent = `${nameOf(id)} — ${why}`; g.appendChild(o); }
-    $("notable").appendChild(g);
+  function liveNotable() {   // only what is known by now
+    const prod = [];
+    for (const id in D.people) {
+      const r = D.people[id];
+      if (r[PC.prodigy] && r[PC.admitted] >= 0 && r[PC.admitted] <= year && (r[PC.death] < 0 || r[PC.death] >= year))
+        prod.push([+id, `${DEPTS[r[PC.first_major]]} · arrived in year ${r[PC.admitted]}`]);
+    }
+    prod.sort((a, b) => D.people[b[0]][PC.admitted] - D.people[a[0]][PC.admitted]);
+    const heads = tcs.filter((t) => t[2] === 1).map((t) => [t[0], `head of ${DEPTS[t[1]]}`]);
+    const fresh = rows.filter((r) => r[2] === 1 && D.people[r[0]]).slice(0, 12).map((r) => [r[0], `first-year in ${DEPTS[r[1]]}`]);
+    return [["⭐ Prodigies alive so far", prod.slice(0, 15)], ["◆ Department heads now", heads], ["🌱 Some first-years this year", fresh]];
   }
+  function fillNotable() {
+    const sel = $("notable");
+    sel.innerHTML = '<option value="">People worth following…</option>';
+    for (const [title, list] of spoilers ? Object.entries(D.notable) : liveNotable()) {
+      if (!list.length) continue;
+      const g = document.createElement("optgroup"); g.label = title + (spoilers ? " (spoilers)" : "");
+      for (const [id, why] of list) { const o = document.createElement("option"); o.value = id; o.textContent = `${nameOf(id)} — ${why}`; g.appendChild(o); }
+      sel.appendChild(g);
+    }
+  }
+  $("notable").addEventListener("mouseenter", fillNotable);
+  $("notable").addEventListener("focus", fillNotable);
   $("notable").onchange = (e) => { if (e.target.value) follow(+e.target.value); e.target.value = ""; };
 
   let toastTimer = 0;
@@ -636,6 +671,9 @@ const DATA = /*__DATA__*/null;
     if (!ys.length) return;
     const pad = 4 * dpr, x = (i) => pad + (i / Math.max(ys.length - 1, 1)) * (w - 2 * pad);
     const base = new Array(ys.length).fill(0);
+    const now = ys.findIndex((y) => y >= year);
+    sctx.save();
+    if (!spoilers) { sctx.beginPath(); sctx.rect(0, 0, x(now < 0 ? ys.length - 1 : now) + 1, h); sctx.clip(); }
     for (let m = 0; m < N; m++) {
       sctx.beginPath();
       for (let i = 0; i < ys.length; i++) sctx.lineTo(x(i), h - (base[i] + S[i][m]) * h);
@@ -645,10 +683,12 @@ const DATA = /*__DATA__*/null;
       sctx.strokeStyle = T.surface; sctx.lineWidth = 1 * dpr; sctx.stroke();
       for (let i = 0; i < ys.length; i++) base[i] += S[i][m];
     }
+    sctx.restore();
     const i = ys.indexOf(year);
     if (i >= 0) { sctx.fillStyle = T.ink; sctx.fillRect(x(i) - 1 * dpr, 0, 2 * dpr, h); }
     if (focus != null) {   // the followed person's life span
-      const p = P(focus), a = ys.indexOf(Math.max(p.birth, ys[0])), b = ys.indexOf(p.death >= 0 ? Math.min(p.death, ys[ys.length - 1]) : ys[ys.length - 1]);
+      const p = P(focus), endY = p.death >= 0 && known(p.death) ? p.death : (spoilers ? ys[ys.length - 1] : year);
+      const a = ys.indexOf(Math.max(p.birth, ys[0])), b = ys.indexOf(Math.min(endY, ys[ys.length - 1]));
       if (a >= 0 && b >= 0) { sctx.fillStyle = T.ink; sctx.fillRect(x(a), h - 3 * dpr, Math.max(2, x(b) - x(a)), 3 * dpr); }
     }
   }
@@ -840,6 +880,12 @@ const DATA = /*__DATA__*/null;
   $("back").onclick = () => { setPlaying(false); setFrame(fi - 1); };
   $("fwd").onclick = () => { setPlaying(false); setFrame(fi + 1); };
   $("scrub").oninput = (e) => setFrame(+e.target.value);
+  $("tSpoil").checked = spoilers;
+  $("tSpoil").onchange = (e) => {
+    spoilers = e.target.checked;
+    try { localStorage.setItem("academy-spoilers", spoilers ? "1" : "0"); } catch (err) { /* ignore */ }
+    lastRenderKey = ""; renderFollow(); renderLineages(); drawShare(); fillNotable();
+  };
   document.addEventListener("keydown", (e) => {
     if (["INPUT", "SELECT"].includes(e.target.tagName) && e.target.type !== "range") return;
     if (e.code === "Space") { e.preventDefault(); $("play").click(); }
@@ -860,6 +906,7 @@ const DATA = /*__DATA__*/null;
   resize();
   setFrame(0);
   for (const s of rows) { const t = target(s[0], s[1], s[2]); pos.set(s[0], { x: t.x, y: t.y, a: 1 }); }
+  fillNotable();
   if (chain.length) follow(chain[0]);
   requestAnimationFrame(loop);
 })();

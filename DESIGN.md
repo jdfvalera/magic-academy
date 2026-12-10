@@ -503,8 +503,9 @@ When they die, the viewer can continue automatically with their heir
 term by term (snapshots store 16 bytes of magic stats per student). **Lineage rings** mark everyone in
 the followed person's line (rooted on the person you chose, even as you follow their heirs); lines can
 be pinned to compare, with a panel tracking how many of each line are at the academy and across which
-departments over time. Long runs show a window of years (default: the last 200, or the
-followed lives) with one frame per year beyond 250 years.
+departments over time. The viewer covers the whole run by default (one frame per year beyond 250
+years) and hides the future unless "show the future (spoilers)" is ticked: charts draw only up to the
+playhead and people's timelines, families and heirs appear as they happen.
 
 ---
 

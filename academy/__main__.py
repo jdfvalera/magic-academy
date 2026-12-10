@@ -67,8 +67,10 @@ def cmd_run(args) -> None:
     out = Path(args.out) / name
     summary = run_one(cfg, out, name)
     png = plot_run(out)
-    print(json.dumps(summary, indent=2))
-    print(f"\nChronicle: {out / 'chronicle.md'}\nChart:     {png}")
+    if args.summary:   # outcomes are spoilers, so only on request
+        print(json.dumps(summary, indent=2))
+    print(f"\nChronicle: {out / 'chronicle.md'}   (spoilers: the whole history)\n"
+          f"Chart:     {png}   (spoilers)")
     if cfg.save_snapshots:
         from .viewer import build_viewer
 
@@ -179,6 +181,7 @@ def main() -> None:
     r.add_argument("--out", default="runs/single")
     r.add_argument("--no-viewer", action="store_true", help="skip snapshots and the browser viewer")
     r.add_argument("--open", action="store_true", help="open the viewer in your browser when done")
+    r.add_argument("--summary", action="store_true", help="print the run's outcome metrics (spoilers)")
     r.set_defaults(func=cmd_run)
 
     s = sub.add_parser("sweep", help="run a grid of settings × seeds in parallel")

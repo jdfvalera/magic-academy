@@ -21,7 +21,7 @@ from .constants import COLORS, DEPARTMENTS, IDX
 from .follow import History, notable_rows
 
 MAX_TERM_WINDOW = 250      # wider windows keep one frame per year
-DEFAULT_WINDOW = 200       # years shown when nothing else decides
+DEFAULT_WINDOW = None      # years shown when nothing else decides (None = the whole run)
 
 
 def _md(line: str) -> str:
@@ -60,7 +60,7 @@ def build_viewer(run_dir: str | Path, focus: list[int] | None = None, start: int
             d = [_i(h.p(f)["death"]) for f in focus]
             start = min(b) + 14
             end = max(x if x >= 0 else last for x in d)
-        elif last - first + 1 > DEFAULT_WINDOW:
+        elif DEFAULT_WINDOW and last - first + 1 > DEFAULT_WINDOW:
             start = last - DEFAULT_WINDOW + 1
     start = max(first, start if start is not None else first)
     end = min(last, end if end is not None else last)
