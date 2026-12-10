@@ -66,7 +66,7 @@ def plot_run(run_dir: str | Path) -> Path:
     run_dir = Path(run_dir)
     yearly = pd.read_csv(run_dir / "yearly.csv")
     shares = _shares(yearly)
-    panels = [("prestige", "prestige"), ("faculty", "teachers")]
+    panels = [("prestige", "prestige"), ("stigma", "stigma"), ("faculty", "teachers")]
     if "demand" in yearly and yearly["demand"].nunique() > 1:
         panels.append(("demand", "job demand"))
 

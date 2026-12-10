@@ -57,10 +57,17 @@ def update_year(ac: "Academy") -> None:
                 demand[m] = 0.8
                 detail = DEPARTMENTS[m]
             years = int(rng.integers(cfg.event_min_years, cfg.event_max_years + 1))
+            lasting = _vec(spec.get("stigma_lasting", {}))
+            if name == "Moral panic" and cfg.stigma_mode == "emergent":
+                # with no preset villains, a panic turns on whichever magics are already distrusted
+                top = np.argsort(-ac.stigma)[:2]
+                lasting = np.zeros(N_DEPTS)
+                lasting[top[0]], lasting[top[1]] = 0.15, 0.1
+                detail = f"against {DEPARTMENTS[top[0]]} and {DEPARTMENTS[top[1]]}"
             ev = {"name": name, "start": ac.year, "end": ac.year + years, "demand": demand,
                   "stigma_temp": _vec(spec.get("stigma_temp", {})), "detail": detail}
             ac.world_events.append(ev)
-            ac.stigma += _vec(spec.get("stigma_lasting", {}))
+            ac.stigma += lasting
             ups = [DEPARTMENTS[i] for i in np.argsort(-demand) if demand[i] > 0]
             ac.event("world_event", name=name, years=years, detail=detail, demand_up=ups)
 

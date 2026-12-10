@@ -1,0 +1,29 @@
+# Where does stigma come from when no magic starts out stigmatized?
+#   preset           the hand-picked starting stigma (Necromancy 0.8, Enchantment 0.4, …)
+#   emergent         everyone starts at 0; harm, strangeness and class prejudice build stigma
+#   emergent_harm    only harm (accidents, injuries, scandals) creates stigma
+#   emergent_social  only strangeness and class prejudice create stigma
+# Compare most_stigmatized, stigma_<Dept>, feared_episodes and effective_depts_mean in summary.csv.
+#
+#   python -m academy sweep experiments/stigma_origins.toml
+
+[experiment]
+name = "stigma_origins"
+seeds = 6
+base = "../configs/baseline.toml"
+
+[variants.preset]
+stigma_mode = "preset"
+
+[variants.emergent]
+stigma_mode = "emergent"
+
+[variants.emergent_harm]
+stigma_mode = "emergent"
+strangeness = 0.0
+class_prejudice = 0.0
+
+[variants.emergent_social]
+stigma_mode = "emergent"
+accident_stigma = 0.0
+scandal_stigma = 0.0

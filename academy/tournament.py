@@ -13,18 +13,55 @@ from .constants import BEATS, DEPARTMENTS, IDX, N_DEPTS
 if TYPE_CHECKING:
     from .sim import Academy
 
-# MOD[a, b]: power multiplier for magic a dueling magic b
-_BEATS = np.zeros((N_DEPTS, N_DEPTS), dtype=bool)
-for _a, _bs in BEATS.items():
-    for _b in _bs:
-        _BEATS[IDX[_a], IDX[_b]] = True
+def base_edges() -> np.ndarray:
+    """The inherent matchups (DESIGN §2.2): edge[a, b] = +1 if a beats b, −1 if b beats a, else 0."""
+    e = np.zeros((N_DEPTS, N_DEPTS), dtype=int)
+    for a, bs in BEATS.items():
+        for b in bs:
+            e[IDX[a], IDX[b]] = 1
+            e[IDX[b], IDX[a]] = -1
+    return e
 
 
-def _modifier(cfg) -> np.ndarray:
+def _modifier(cfg, edge: np.ndarray) -> np.ndarray:
+    """Power multiplier for magic a dueling magic b, from the current edges."""
     mod = np.ones((N_DEPTS, N_DEPTS))
-    mod[_BEATS] = cfg.matchup_advantage
-    mod[_BEATS.T] = cfg.matchup_disadvantage
+    mod[edge > 0] = cfg.matchup_advantage
+    mod[edge < 0] = cfg.matchup_disadvantage
     return mod
+
+
+# ------------------------------------------------------------ counter-spells
+def counter_spell(ac: "Academy", m: int) -> tuple[int, str] | None:
+    """A discovery in magic m turns out to be a counter-spell. It targets the matchup that has hurt
+    m most in recent tournaments: a weakness becomes an even match, or a lost edge is won back.
+    Inherent advantages are never exceeded. Returns (opponent, kind) or None if nothing to fix."""
+    base = ac.base_edge
+    cand = [x for x in range(N_DEPTS) if x != m and ac.edge[m, x] < max(base[m, x], 0)]
+    if not cand:
+        return None
+    w = 1.0 + ac.duel_losses[m, cand]
+    x = int(cand[ac.rng.choice(len(cand), p=w / w.sum())])
+    kind = "weakness" if ac.edge[m, x] < 0 else "restore"
+    ac.edge[m, x] += 1
+    ac.edge[x, m] -= 1
+    return x, kind
+
+
+def forget_counters(ac: "Academy") -> None:
+    """Counter-spells fade unless kept alive; a struggling magic forgets faster."""
+    cfg, rng = ac.cfg, ac.rng
+    for a in range(N_DEPTS):
+        for b in range(N_DEPTS):
+            if ac.edge[a, b] <= ac.base_edge[a, b]:
+                continue   # only look at matchups where a gained something
+            weak = ac.dept_state[a] in ("struggling", "extinct")
+            if rng.random() < cfg.counter_forget * (3 if weak else 1):
+                ac.edge[a, b] -= 1
+                ac.edge[b, a] += 1
+                ac.event("counter_forgotten", dept=DEPARTMENTS[a], against=DEPARTMENTS[b],
+                         restored=bool(ac.edge[b, a] > 0))
+    ac.duel_losses *= 0.7
 
 
 def run(ac: "Academy") -> None:
@@ -32,7 +69,7 @@ def run(ac: "Academy") -> None:
     n = len(s)
     if n == 0:
         return
-    mod = _modifier(cfg)
+    mod = _modifier(cfg, ac.edge)
     km = s.skill[np.arange(n), s.major]
     hd = teachers.heads(ac)
     risk = np.array([cfg.risk[d] for d in DEPARTMENTS])
@@ -70,7 +107,7 @@ def run(ac: "Academy") -> None:
     def power(i: int, opp_magic: int) -> float:
         base = 0.5 + s.mana[i] / 200
         best = s.skill[i, s.major[i]] * base * mod[s.major[i], opp_magic]
-        counters = np.flatnonzero(_BEATS[:, opp_magic])
+        counters = np.flatnonzero(ac.edge[:, opp_magic] > 0)   # magics with an edge over the opponent
         if len(counters):
             alt = s.skill[i, counters].max() * base * cfg.counter_power * cfg.matchup_advantage
             best = max(best, alt)
@@ -85,6 +122,7 @@ def run(ac: "Academy") -> None:
         p_win = p if winner == i else 1 - p
         wins[winner] += 1
         s.fame[winner] += 1
+        ac.duel_losses[s.major[loser], s.major[winner]] += 1
         if p_win < 0.25:
             upsets.append({"winner": s.names[winner], "loser": s.names[loser],
                            "winner_id": int(s.id[winner]), "loser_id": int(s.id[loser]),

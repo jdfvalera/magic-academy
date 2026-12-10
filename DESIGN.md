@@ -68,7 +68,8 @@ Balanced: every magic **beats 2**, **loses to 2**, is **neutral vs 3**.
 | Necromancy | Enchantment (undead have no minds), Conjuration (drains the summoner) | Abjuration, Transmutation |
 | Transmutation | Divination (changes what was foreseen), Necromancy (restores flesh) | Enchantment, Illusion |
 
-No magic is strictly best → expect **cycling tournament metas** (➖ on dominance).
+No magic is strictly best → expect **cycling tournament metas** (➖ on dominance). These are the
+*inherent* matchups; counter-spells (§9.1) can temporarily get a magic past one of its weaknesses.
 
 ---
 
@@ -185,6 +186,38 @@ Clamp to 0–100. Inertia keeps innate nature meaningful; everything else lets t
 
 ---
 
+## 7a. Stigma: preset or emergent (`stigma_mode`)
+
+**Preset** (default): magics start with the stigma in §2 (Necromancy 0.8, Enchantment 0.4,
+Divination and Illusion 0.15, the rest 0). Events nudge it and it drifts back toward those values.
+
+**Emergent** (`stigma_mode = "emergent"`): every magic starts at **0**. Stigma is created only by what
+practitioners do and how the rest of the academy relates to them:
+
+| Builds stigma | Erodes stigma |
+|---|---|
+| **Harm** by practitioners: serious accidents and tournament injuries (`accident_stigma`), and every scandal — cheating, bribery, favoritism, forbidden magic (`scandal_stigma`) | **Contact:** outsiders who have a friend in that magic or take it as an elective (`familiarity`) |
+| **Strangeness:** a magic few outsiders know becomes suspect — `strangeness` × (average familiarity − its familiarity) per year | **Forgetting:** stigma fades back toward 0 (`stigma_reversion`) |
+| **Class prejudice:** a magic practiced mostly by poorer students — `class_prejudice` × (average wealth − its practitioners' wealth) | **Famous alumni** (`famous_stigma_drop`) |
+
+Feedback loops: stigma makes forbidden-magic scandals likelier (a self-fulfilling prophecy), and a
+**moral panic** turns on whichever two magics are already most distrusted (in preset mode it targets
+Necromancy and Enchantment). What still differs between magics is physical, not social: accident
+**risk** and material **cost** (§2), which shape who practices what and how often things go wrong.
+
+The chronicle marks when a magic becomes **feared** (stigma ≥ `stigma_feared`, 0.5) and when that
+fear **fades** (below `stigma_accepted`, 0.25).
+
+Findings (`experiments/stigma_origins.toml`, 6 seeds × 150 years): emergent stigma reaches about the
+same overall level as preset (mean 0.21 vs 0.19), but *which* magic becomes the outcast varies by
+history. With harm alone, stigma spreads thinly and lands somewhere different almost every time; with
+strangeness and class prejudice alone, there is little stigma (mean 0.07), mostly on Necromancy;
+together they concentrate it on risky, expensive magics — Conjuration (0.42), Evocation and
+Necromancy (0.35). Costly materials keep poorer outsiders out of their electives, so few outsiders
+know them, and risky magic causes the accidents.
+
+---
+
 ## 8. Learning, teachers, and their influence
 
 ### 8.1 Weekly skill gain
@@ -258,6 +291,26 @@ Electives therefore have strategic value: a well-rounded champion can cover bad 
 | Dominant departments get countered by the matchup matrix | ➖ |
 | **Accidents** possible during duels (injury → stress, stigma ↑ for risky magics) | ➖ |
 | Close matches create **rivalries** across departments | story |
+
+### 9.1 Counter-spells: getting past a weakness
+
+Magic keeps its inherent strengths and weaknesses, but a discovery (§11) is sometimes a
+**counter-spell** (`counter_spell_prob`, 20%). It targets the matchup that has hurt that department
+most in recent tournaments (losses are remembered and fade 30% a year):
+
+- a **weakness** becomes an even match (e.g. Evocation finds a way past Illusion's tricks), or
+- an **edge that was countered** is won back.
+
+A magic can never exceed its inherent advantages, so counters only undo disadvantages. Each year a
+counter may be **forgotten** (`counter_forget`, 2%; three times as likely while its magic is
+struggling or extinct), restoring the original matchup. The tournament uses these live edges for
+both the matchup bonus and for which elective magics can counter an opponent.
+
+Finding (`experiments/tournament.toml`, 6 seeds × 150 years): counter-spells **don't help underdogs**.
+Discoveries come mostly from large, skilled departments, so it is usually the dominant magic erasing
+its own weaknesses. In the default world (Necromancy stigmatized) the top department's titles rise
+from ~50 to ~63–69 of 150 and diversity dips slightly (4.7 → 4.4); without Necromancy's stigma the top
+department already wins ~67 and counters change little.
 
 ---
 
@@ -408,6 +461,9 @@ faculty), *revival* (extinct → healthy).
 
 Academy-wide: wealth vs. outcome correlations, network modularity (do departments segregate?), lineage
 depth, number of active rivalries.
+
+Stigma & matchups: mean stigma per magic, the **most stigmatized** magic, episodes of a magic
+becoming **feared**, **counter-spells** discovered and forgotten, weaknesses overcome at the end.
 
 Families (v6.5): **legacy share** of each year's intake, **admitted children per alumnus** (the
 branching number), **hereditary major rate** (legacy students choosing a parent's magic; 12.5% would

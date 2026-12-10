@@ -53,8 +53,12 @@ class Academy:
 
         self.prestige = np.zeros(N_DEPTS)
         self.glory = np.zeros(N_DEPTS)               # this year's achievements → prestige
-        self.stigma_base = np.array([cfg.stigma[d] for d in DEPARTMENTS], dtype=float)
+        # stigma: preset starting values, or (emergent) none at all — then only behavior creates it
+        self.stigma_base = (np.zeros(N_DEPTS) if cfg.stigma_mode == "emergent"
+                            else np.array([cfg.stigma[d] for d in DEPARTMENTS], dtype=float))
         self.stigma = self.stigma_base.copy()
+        self.feared = self.stigma >= cfg.stigma_feared
+        self.familiarity = np.zeros(N_DEPTS)           # share of outsiders who know each magic
         self.stigma_temp = np.zeros(N_DEPTS)         # from active world events
         self.cost = np.array([cfg.material_cost[d] for d in DEPARTMENTS], dtype=float)
         self.demand = np.ones(N_DEPTS)
@@ -68,6 +72,10 @@ class Academy:
         self.discovered_pair = np.zeros((N_DEPTS, N_DEPTS))
         self.witness = np.zeros(N_DEPTS)
         self.last_scandals = np.zeros(N_DEPTS)
+        # duel matchups: inherent edges, changed over time by counter-spells (§9)
+        self.base_edge = tournament.base_edges()
+        self.edge = self.base_edge.copy()
+        self.duel_losses = np.zeros((N_DEPTS, N_DEPTS))   # recent duels lost, [loser magic, winner magic]
         self.last_legacy_share = 0.0
 
         # families (v6.5)
@@ -108,6 +116,8 @@ class Academy:
     def event(self, type_: str, **data) -> None:
         if type_ == "scandal" and data.get("dept") in IDX:
             self.c_scandals[IDX[data["dept"]]] += 1
+            if self.cfg.stigma_mode == "emergent":   # practitioners' misdeeds stain their magic
+                self.stigma[IDX[data["dept"]]] += self.cfg.scandal_stigma
         self.events.append({"year": self.year, "term": self.term, "type": type_, **data})
 
     def eff_stigma(self) -> np.ndarray:
@@ -509,7 +519,11 @@ class Academy:
         self.prestige = (cfg.prestige_memory * self.prestige
                          + (1 - cfg.prestige_memory) * (self.glory + cfg.prestige_per_master * self.c_masters))
         self.prestige = np.maximum(self.prestige, -50.0)
+        self._familiarity_and_stigma()
         self.stigma = np.clip(self.stigma + cfg.stigma_reversion * (self.stigma_base - self.stigma), 0, 1.5)
+        self._stigma_milestones()
+        if cfg.enable_tournament:
+            tournament.forget_counters(self)
         self.slot_bonus = np.maximum(self.slot_bonus - 1, 0)
         if cfg.enable_incidents:  # spell pools slowly regrow, so long runs keep discovering
             self.discovered *= 1 - cfg.spell_regen
@@ -520,6 +534,43 @@ class Academy:
 
         s.year = np.where(failed, s.year, s.year + 1)
         self._keep(~(expelled | graduating))
+
+    def _familiarity_and_stigma(self) -> None:
+        """How well outsiders know each magic (a friend in it, or taking it as an elective); in
+        emergent mode this, and who practices it, is where stigma comes from (DESIGN §7a)."""
+        cfg, s = self.cfg, self.students
+        n = len(s)
+        if n == 0:
+            return
+        onehot = np.zeros((n, N_DEPTS), bool)
+        onehot[np.arange(n), s.major] = True
+        knows = s.elective[:, None] == np.arange(N_DEPTS)[None, :]
+        if cfg.enable_social and n > 1:
+            knows |= ((self.F > 0).astype(float) @ onehot.astype(float)) > 0
+        outsiders = ~onehot
+        self.familiarity = (knows & outsiders).sum(axis=0) / np.maximum(outsiders.sum(axis=0), 1)
+        if cfg.stigma_mode != "emergent":
+            return
+        # strangeness: magics few outsiders know become suspect; familiar ones lose stigma (contact)
+        self.stigma += cfg.strangeness * (self.familiarity.mean() - self.familiarity)
+        # class prejudice: a magic practiced mostly by the poor is looked down on
+        if cfg.enable_wealth:
+            w_all = s.wealth.mean()
+            w_m = np.array([s.wealth[s.major == m].mean() if (s.major == m).any() else w_all
+                            for m in range(N_DEPTS)])
+            self.stigma += cfg.class_prejudice * (w_all - w_m)
+        self.stigma = np.clip(self.stigma, 0, 1.5)
+
+    def _stigma_milestones(self) -> None:
+        cfg = self.cfg
+        stig = self.eff_stigma()
+        for m in range(N_DEPTS):
+            if not self.feared[m] and stig[m] >= cfg.stigma_feared:
+                self.feared[m] = True
+                self.event("stigma_feared", dept=DEPARTMENTS[m], stigma=round(float(stig[m]), 2))
+            elif self.feared[m] and stig[m] < cfg.stigma_accepted:
+                self.feared[m] = False
+                self.event("stigma_fades", dept=DEPARTMENTS[m], stigma=round(float(stig[m]), 2))
 
     def _record_year(self, km: np.ndarray) -> None:
         cfg, s = self.cfg, self.students
@@ -549,6 +600,8 @@ class Academy:
                 "faculty": int(fac[m]),
                 "teaching_ability": round(float(np.mean([t.ability for t in groups[m]])), 3) if groups[m] else 0.0,
                 "prestige": round(float(self.prestige[m]), 3), "stigma": round(float(stig[m]), 3),
+                "familiarity": round(float(self.familiarity[m]), 3),
+                "duel_edges": int((self.edge[m] > 0).sum()), "duel_weaknesses": int((self.edge[m] < 0).sum()),
                 "demand": round(float(self.demand[m]), 3),
                 "market_value": round(float(self.last_market_value[m]), 3),
                 "discoveries": int(self.c_discoveries[m]), "accidents": int(self.c_accidents[m]),

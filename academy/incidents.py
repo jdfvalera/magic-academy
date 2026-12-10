@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from . import teachers
+from . import teachers, tournament
 from .constants import COUSINS, DEPARTMENTS, IDX, N_DEPTS
 from .names import make_spell
 
@@ -32,8 +32,13 @@ def discoveries(ac: "Academy") -> None:
         m = int(s.major[i])
         spell = make_spell(ac.spell_rng, DEPARTMENTS[m], s.names[i])
         _credit(ac, i, m, cfg.discovery_glory)
+        counter = None
+        if cfg.enable_tournament and rng.random() < cfg.counter_spell_prob:
+            counter = tournament.counter_spell(ac, m)   # a way past a weakness, or a lost edge regained
         ac.event("discovery", student=s.names[i], student_id=int(s.id[i]), dept=DEPARTMENTS[m],
-                 spell=spell, prodigy=bool(s.prodigy[i]), n_in_magic=int(ac.discovered[m]))
+                 spell=spell, prodigy=bool(s.prodigy[i]), n_in_magic=int(ac.discovered[m]),
+                 counter_against=DEPARTMENTS[counter[0]] if counter else None,
+                 counter_kind=counter[1] if counter else None)
 
     # hybrid spells: major × strongest other magic (built through electives)
     other = s.skill.copy()

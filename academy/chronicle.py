@@ -42,6 +42,13 @@ def _eras(shares: pd.DataFrame, threshold: float, min_years: int = 5, max_gap: i
     return eras
 
 
+def _event_detail(e: dict) -> str:
+    d = e.get("detail")
+    if not d:
+        return ""
+    return f" favoring {d}" if e["name"] == "Royal patronage" else f" {d}"
+
+
 def _summary(ac: "Academy", yearly: pd.DataFrame) -> list[str]:
     cfg = ac.cfg
     ev = ac.events
@@ -62,6 +69,18 @@ def _summary(ac: "Academy", yearly: pd.DataFrame) -> list[str]:
     eras = _eras(shares[shares.index > 4], cfg.dominant_share)
     if eras:
         lines += ["", "**Eras**", ""] + [f"- {e}" for e in eras]
+
+    stig = yearly.pivot(index="year", columns="dept", values="stigma")[DEPARTMENTS]
+    worst = stig[stig.index > 10].mean().sort_values(ascending=False)
+    how = "built up from what practitioners did" if cfg.stigma_mode == "emergent" else "starting from preset values"
+    lines += ["", f"**Stigma** ({how}): most distrusted on average were "
+                  + ", ".join(f"{d} ({v:.2f})" for d, v in worst.head(3).items()) + "."]
+    if cfg.enable_tournament:
+        changed = [(a, b) for a in range(len(DEPARTMENTS)) for b in range(len(DEPARTMENTS))
+                   if ac.edge[a, b] > ac.base_edge[a, b] and ac.base_edge[a, b] < 0]
+        if changed:
+            lines += ["", "**Weaknesses overcome by counter-spells (at the end):** "
+                          + ", ".join(f"{DEPARTMENTS[a]} vs {DEPARTMENTS[b]}" for a, b in changed) + "."]
 
     if cfg.enable_tournament and final["tournament_titles"].sum():
         titles = final["tournament_titles"].sort_values(ascending=False)
@@ -139,8 +158,9 @@ def _year_lines(evs: list[dict]) -> list[str]:
     for e in by["academy_opens"]:
         add("The academy opens its gates to its first class of fifty students.")
     for e in by["world_event"]:
-        what = f" favoring {e['detail']}" if e.get("detail") else ""
-        ups = f" Demand rises for {', '.join(e['demand_up'][:3])}." if e.get("demand_up") and not e.get("detail") else ""
+        what = _event_detail(e)
+        ups = (f" Demand rises for {', '.join(e['demand_up'][:3])}."
+               if e.get("demand_up") and e["name"] != "Royal patronage" else "")
         add(f"🌍 **{e['name']}{what}** begins in the wider world.{ups}")
     for e in by["world_event_ends"]:
         add(f"The {e['name'].lower()} comes to an end.")
@@ -151,7 +171,19 @@ def _year_lines(evs: list[dict]) -> list[str]:
         add(f"⭐ A prodigy arrives: **{e['student']}** (mana {e['mana']}).{tie}{heir}")
     for e in by["discovery"]:
         who = "the prodigy " if e.get("prodigy") else ""
-        add(f"✨ {who}**{e['student']}** of {e['dept']} discovered *{e['spell']}*.")
+        line = f"✨ {who}**{e['student']}** of {e['dept']} discovered *{e['spell']}*"
+        if e.get("counter_kind") == "weakness":
+            line += f", a way past {e['counter_against']}: {e['dept']} no longer fears it in duels"
+        elif e.get("counter_kind") == "restore":
+            line += f", winning back {e['dept']}'s old edge over {e['counter_against']}"
+        add(line + ".")
+    for e in by["counter_forgotten"]:
+        back = f"; {e['against']} regains its edge" if e.get("restored") else ""
+        add(f"The secret of {e['dept']}'s counter to {e['against']} was lost{back}.")
+    for e in by["stigma_feared"]:
+        add(f"😨 **{e['dept']} is now feared** across the academy (stigma {e['stigma']}).")
+    for e in by["stigma_fades"]:
+        add(f"🕊️ The fear of {e['dept']} fades (stigma {e['stigma']}).")
     for e in by["hybrid_discovery"]:
         kin = " (cousin magics)" if e.get("cousins") else ""
         add(f"✨ **{e['student']}** fused {e['dept']} and {e['dept2']}{kin} into *{e['spell']}*.")
@@ -246,8 +278,17 @@ def _decade_lines(evs: list[dict], ac: "Academy") -> list[str]:
     out: list[str] = []
     add = out.append
     for e in by["world_event"]:
-        what = f" favoring {e['detail']}" if e.get("detail") else ""
-        add(f"🌍 {e['name']}{what} began (year {e['year']}, {e['years']} years).")
+        add(f"🌍 {e['name']}{_event_detail(e)} began (year {e['year']}, {e['years']} years).")
+    for t in ("stigma_feared", "stigma_fades"):
+        for e in by[t]:
+            add(_year_lines([e])[0].rstrip(".") + f" (year {e['year']}).")
+    counters = [e for e in by["discovery"] if e.get("counter_kind")]
+    if counters:
+        add("⚔️ Counter-spells: " + ", ".join(
+            f"{e['dept']} {'got past' if e['counter_kind'] == 'weakness' else 'won back its edge over'} "
+            f"{e['counter_against']} ({e['year']})" for e in counters) + ".")
+    if by["counter_forgotten"]:
+        add("Forgotten counters: " + ", ".join(f"{e['dept']} vs {e['against']}" for e in by["counter_forgotten"]) + ".")
     for t in ("dept_dominant", "dept_struggling", "dept_extinct", "revival", "no_teachers"):
         done = set()
         for e in by[t]:

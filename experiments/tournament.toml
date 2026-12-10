@@ -1,7 +1,8 @@
-# The duel matrix is balanced, yet some magics win far more titles. Hypothesis: Necromancy's
-# stigma keeps it weak, which removes one of Conjuration's two bad matchups and one of
-# Abjuration's two good ones. Compare tournament_top_dept and the per-run yearly.csv
-# tournament_titles with and without Necromancy's stigma.
+# Who wins the tournament, and why?
+# 1. The duel matrix is balanced, yet some magics win far more titles. Does Necromancy's stigma
+#    (which keeps it small and weak) reshape who wins, by removing a bad matchup for its rivals?
+# 2. Counter-spells let a magic get past a weakness. Do they help underdogs, or the already strong?
+# Compare tournament_top_dept, tournament_top_titles, counter_spells and effective_depts_mean.
 #
 #   python -m academy sweep experiments/tournament.toml
 
@@ -12,4 +13,4 @@ base = "../configs/baseline.toml"
 
 [sweep]
 "stigma.Necromancy" = [0.0, 0.8]
-tournament_shock = [0.0, 1.0, 3.0]
+counter_spell_prob = [0.0, 0.2, 0.6]

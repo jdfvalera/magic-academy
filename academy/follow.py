@@ -288,6 +288,10 @@ def _personal(e: dict, role: str, pid: int) -> str | None:
         return (f"Became the protégé of {e['teacher']}." if role == "student"
                 else f"Took {e['student']} as a protégé.")
     if t == "discovery":
+        if e.get("counter_kind") == "weakness":
+            return f"✨ Discovered *{e['spell']}*, a counter-spell: {e['dept']} no longer fears {e['counter_against']}."
+        if e.get("counter_kind") == "restore":
+            return f"✨ Discovered *{e['spell']}*, winning back {e['dept']}'s edge over {e['counter_against']}."
         return f"✨ Discovered *{e['spell']}*."
     if t == "hybrid_discovery":
         return f"✨ Fused {e['dept']} and {e['dept2']} into *{e['spell']}*."

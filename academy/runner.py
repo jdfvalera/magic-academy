@@ -100,6 +100,16 @@ def summarize(academy: Academy) -> dict[str, Any]:
         "friends_within_dept": round(float(yearly["friends_within_dept"].dropna().mean()), 3)
         if yearly["friends_within_dept"].notna().any() else None,
     }
+    # stigma and matchups
+    stig = yearly.pivot(index="year", columns="dept", values="stigma")[DEPARTMENTS]
+    stig = stig[stig.index > WARMUP_YEARS] if (stig.index > WARMUP_YEARS).any() else stig
+    out["most_stigmatized"] = stig.mean().idxmax()
+    out["stigma_max_mean"] = round(float(stig.mean().max()), 3)
+    out["stigma_mean"] = round(float(stig.to_numpy().mean()), 3)
+    out["feared_episodes"] = count["stigma_feared"]
+    out["counter_spells"] = sum(1 for e in events if e["type"] == "discovery" and e.get("counter_kind"))
+    out["counters_forgotten"] = count["counter_forgotten"]
+    out["weaknesses_overcome_final"] = int(((academy.edge > academy.base_edge) & (academy.base_edge < 0)).sum())
     # wealth vs talent
     if len(alumni):
         a = alumni.assign(master=alumni["master"].astype(float))
@@ -139,6 +149,8 @@ def summarize(academy: Academy) -> dict[str, Any]:
         out["mean_lifespan"] = round(float((pp.death[dead] - pp.birth[dead]).mean()), 1) if dead.any() else None
     for d in DEPARTMENTS:
         out[f"share_{d}"] = round(float(last[d]), 4)
+    for d in DEPARTMENTS:
+        out[f"stigma_{d}"] = round(float(stig[d].mean()), 3)
     return out
 
 
@@ -267,7 +279,7 @@ def setting_table(df: pd.DataFrame) -> pd.DataFrame:
     cols = ["effective_depts_mean", "max_share_mean", "leader_changes", "extinctions",
             "revivals", "switches", "masters", "discoveries", "dropouts", "tournament_top_titles",
             "legacy_share_mean", "admitted_children_per_alumnus", "hereditary_major_rate",
-            "founding_houses_surviving", "largest_house"]
+            "founding_houses_surviving", "largest_house", "stigma_max_mean", "counter_spells"]
     cols = [c for c in cols if c in df]
     df = df.copy()
     df[cols] = df[cols].apply(pd.to_numeric, errors="coerce")
