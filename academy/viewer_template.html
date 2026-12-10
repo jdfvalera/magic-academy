@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Academy Viewer</title>
+<style>
+:root {
+  --bg: #f6f5f1; --surface: #fcfcfb; --surface-2: #efeee9; --ink: #0b0b0b; --ink-2: #52514e;
+  --ink-3: #8a8983; --line: #dcdbd5; --accent: #2a78d6; --gold: #c98500; --rival: #d03b3b;
+  --friend: rgba(40, 40, 38, 0.16); --mentor: rgba(40, 40, 38, 0.45); --hl: rgba(42, 120, 214, 0.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121211; --surface: #1a1a19; --surface-2: #242422; --ink: #f0efec; --ink-2: #c3c2b7;
+    --ink-3: #8a8983; --line: #383835; --accent: #3987e5; --gold: #eda100; --rival: #e66767;
+    --friend: rgba(240, 239, 236, 0.14); --mentor: rgba(240, 239, 236, 0.45); --hl: rgba(57, 135, 229, 0.18);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121211; --surface: #1a1a19; --surface-2: #242422; --ink: #f0efec; --ink-2: #c3c2b7;
+  --ink-3: #8a8983; --line: #383835; --accent: #3987e5; --gold: #eda100; --rival: #e66767;
+  --friend: rgba(240, 239, 236, 0.14); --mentor: rgba(240, 239, 236, 0.45); --hl: rgba(57, 135, 229, 0.18);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 20px 6px; }
+header h1 { font-size: 18px; margin: 0; }
+header .run { color: var(--ink-2); }
+#clock { font-variant-numeric: tabular-nums; font-weight: 600; margin-left: auto; font-size: 16px; }
+#world { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 20px; min-height: 8px; }
+.chip { background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px;
+  font-size: 12px; color: var(--ink-2); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 20px; }
+button, select, input[type="search"] { font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; }
+button, select { cursor: pointer; }
+button:hover, select:hover { border-color: var(--ink-3); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; text-align: left; }
+button.link:hover { text-decoration: underline; }
+#play { min-width: 84px; font-weight: 600; }
+#scrub { flex: 1 1 220px; accent-color: var(--accent); }
+label.tog { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); cursor: pointer; user-select: none; }
+main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr); gap: 16px; padding: 0 20px 24px; }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
+.card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); margin: 0 0 8px; }
+#campus { width: 100%; aspect-ratio: 1 / 1; display: block; cursor: crosshair; }
+#share { width: 100%; height: 150px; display: block; cursor: pointer; }
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { padding: 4px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.scroll { max-height: 300px; overflow-y: auto; padding-right: 4px; }
+#feed .yr { font-weight: 600; margin: 10px 0 4px; color: var(--ink-2); }
+#feed .yr:first-child { margin-top: 0; }
+ul { margin: 0; padding-left: 18px; }
+li { margin: 3px 0; }
+.old { opacity: .55; }
+.muted { color: var(--ink-3); }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+  display: none; max-width: 280px; z-index: 10; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2); margin-top: 8px; }
+/* follow panel */
+#follow .who { font-size: 18px; font-weight: 700; margin: 0; }
+#follow .life { color: var(--ink-2); margin: 2px 0 8px; }
+#follow .status { background: var(--hl); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; font-weight: 500; }
+#follow .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+#timeline { list-style: none; padding: 0; margin: 0; }
+#timeline li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+#timeline li:hover { background: var(--surface-2); }
+#timeline li.future { opacity: .45; }
+#timeline li.now { background: var(--hl); }
+#timeline .y { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 1px; }
+.tree { font-size: 13px; }
+.tree div { margin: 3px 0; }
+.tree .lbl { color: var(--ink-2); display: inline-block; min-width: 76px; }
+#search-wrap { position: relative; }
+#suggest { position: absolute; top: 100%; left: 0; right: 0; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; z-index: 20; display: none; max-height: 260px; overflow-y: auto; }
+#suggest div { padding: 5px 10px; cursor: pointer; }
+#suggest div:hover { background: var(--surface-2); }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface);
+  padding: 8px 16px; border-radius: 999px; font-weight: 500; display: none; z-index: 30; max-width: 90vw; }
+details summary { cursor: pointer; color: var(--ink-2); margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Magic Academy</h1><span class="run" id="runname"></span>
+  <span id="clock"></span>
+</header>
+<div id="world"></div>
+<div class="controls">
+  <button id="play" aria-label="Play or pause">▶ Play</button>
+  <button id="back" aria-label="Previous frame">◀</button>
+  <button id="fwd" aria-label="Next frame">▶</button>
+  <input id="scrub" type="range" min="0" value="0" aria-label="Timeline">
+  <select id="speed" aria-label="Speed">
+    <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+    <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+  </select>
+  <label class="tog"><input type="checkbox" id="tFriends" checked> friendships</label>
+  <label class="tog"><input type="checkbox" id="tRivals" checked> rivalries</label>
+  <label class="tog"><input type="checkbox" id="tMentors"> mentors</label>
+</div>
+<main>
+  <section class="card">
+    <canvas id="campus" aria-label="Campus map: department halls with students"></canvas>
+    <div class="legend">
+      <span>● student (size = skill)</span><span style="color:var(--gold)">◯ prodigy / family of the person you follow</span>
+      <span>■ teacher</span><span>◆ head</span><span>— friendship</span><span style="color:var(--rival)">— rivalry</span>
+    </div>
+  </section>
+  <section class="side">
+    <div class="card" id="follow">
+      <h2>Follow a life</h2>
+      <div class="row">
+        <div id="search-wrap"><input type="search" id="search" placeholder="Search a name…" autocomplete="off" aria-label="Search people">
+          <div id="suggest"></div></div>
+        <select id="notable" aria-label="People worth following"><option value="">People worth following…</option></select>
+      </div>
+      <div id="fbody"><p class="muted">Click a student on the campus, search a name, or pick someone above. You'll see their whole life — and when they die, you can continue with an heir.</p></div>
+    </div>
+    <div class="card">
+      <h2>Share of students</h2>
+      <canvas id="share" aria-label="Share of students by department over time"></canvas>
+    </div>
+    <div class="card">
+      <h2>Departments</h2>
+      <table id="depts"><thead><tr><th>Department</th><th>Students</th><th>Teachers</th>
+        <th>Prestige</th><th>Stigma</th><th>Demand</th><th>Titles</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Chronicle</h2>
+      <div id="feed" class="scroll"></div>
+    </div>
+  </section>
+</main>
+<div id="tip"></div>
+<div id="toast"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+(() => {
+  const D = DATA;
+  const DEPTS = D.departments, COLORS = D.colors, N = DEPTS.length, ST = D.stride;
+  const F = D.frames, NF = F.y.length;
+  const $ = (id) => document.getElementById(id);
+  const campus = $("campus"), share = $("share"), tip = $("tip");
+  const cctx = campus.getContext("2d"), sctx = share.getContext("2d");
+  $("runname").textContent = `${D.name} · years ${D.window[0]}–${D.window[1]}`;
+  $("scrub").max = NF - 1;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- people
+  const PC = Object.fromEntries(D.people_cols.map((c, i) => [c, i]));
+  function P(id) {
+    const r = D.people[id]; if (!r) return null;
+    const o = { id: +id }; for (const c in PC) o[c] = r[PC[c]]; return o;
+  }
+  const kids = {}, proteges = {};
+  for (const id in D.people) {
+    const r = D.people[id];
+    for (const par of [r[PC.parent1], r[PC.parent2]]) if (par >= 0) (kids[par] ||= []).push(+id);
+    const m = r[PC.mentor]; if (m >= 0) (proteges[m] ||= []).push(+id);
+  }
+  for (const k in kids) kids[k].sort((a, b) => D.people[a][PC.birth] - D.people[b][PC.birth]);
+  const nameOf = (id) => (id === -2 ? "an outsider" : D.people[id] ? D.people[id][PC.name] : "someone unrecorded");
+  const lifespan = (p) => (p.death >= 0 ? `${p.birth}–${p.death}` : `b. ${p.birth}`);
+
+  // ---------- theme tokens
+  let T = {};
+  function readTokens() {
+    const cs = getComputedStyle(document.documentElement);
+    for (const k of ["surface", "surface-2", "ink", "ink-2", "ink-3", "line", "gold", "rival", "friend", "mentor", "accent"])
+      T[k] = cs.getPropertyValue("--" + k).trim();
+  }
+  readTokens();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readTokens(); drawShare(); });
+
+  // ---------- geometry
+  let W = 600, Hh = 600, dpr = 1;
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const r = campus.getBoundingClientRect();
+    W = r.width; Hh = r.width;
+    campus.width = W * dpr; campus.height = Hh * dpr;
+    const s = share.getBoundingClientRect();
+    share.width = s.width * dpr; share.height = s.height * dpr;
+    drawShare();
+  }
+  const hallR = () => W * 0.13;
+  function hall(m) {
+    const a = -Math.PI / 2 + (m / N) * Math.PI * 2, R = W * 0.355;
+    return { x: W / 2 + R * Math.cos(a), y: Hh / 2 + R * Math.sin(a) };
+  }
+  function hash(n, k) {
+    let x = (n * 374761393 + k * 668265263) | 0;
+    x = (x ^ (x >>> 13)) * 1274126177 | 0;
+    return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+  }
+  function target(id, major, year) {
+    const h = hall(major), r = hallR();
+    const ring = 0.3 + (4 - Math.min(year, 4)) * 0.17 + hash(id, 2) * 0.12;   // seniors near the middle
+    const a = hash(id, 1) * Math.PI * 2;
+    return { x: h.x + Math.cos(a) * r * ring, y: h.y + Math.sin(a) * r * ring };
+  }
+  function teacherPos(m, k, n) {
+    const h = hall(m), r = hallR();
+    const span = Math.min(Math.PI * 0.9, 0.32 * n);
+    const a = Math.PI / 2 + (n > 1 ? (k / (n - 1) - 0.5) * span : 0);
+    return { x: h.x + Math.cos(a) * r * 1.13, y: h.y + Math.sin(a) * r * 1.13 };
+  }
+
+  // ---------- frames
+  let fi = 0, playing = false, acc = 0, last = 0;
+  const pos = new Map();
+  let rows = [], byId = new Map(), tcs = [], tcById = new Map(), year = F.y[0];
+  function decode(i) {
+    const s = F.S[i], out = [];
+    for (let k = 0; k < s.length; k += ST) out.push(s.slice(k, k + ST));
+    const t = F.TC[i], tc = [];
+    for (let k = 0; k < t.length; k += 3) tc.push(t.slice(k, k + 3));
+    return [out, tc];
+  }
+  function frameForYear(y) {
+    let best = -1;
+    for (let i = 0; i < NF; i++) if (F.y[i] >= y) { best = i; break; }
+    return best < 0 ? NF - 1 : best;
+  }
+  function setFrame(i) {
+    fi = Math.max(0, Math.min(NF - 1, i));
+    [rows, tcs] = decode(fi);
+    byId = new Map(rows.map((r) => [r[0], r]));
+    tcById = new Map(tcs.map((t) => [t[0], t]));
+    year = F.y[fi];
+    $("scrub").value = fi;
+    $("clock").textContent = `Year ${year}` + (F.t[fi] ? ` · Term ${F.t[fi]}` : "");
+    $("world").innerHTML = F.W[fi].map((w) => `<span class="chip">🌍 ${esc(w)}</span>`).join("");
+    for (const r of rows) if (!pos.has(r[0])) {
+      const t = target(r[0], r[1], r[2]);
+      pos.set(r[0], { x: W / 2 + (t.x - W / 2) * 0.2, y: Hh + 20, a: 0 });  // walk in from the gate
+    }
+    updateTable(); updateFeed(); drawShare();
+    if (focus != null) checkHeir();
+    renderFollow();
+  }
+
+  // ---------- follow mode
+  let focus = null;
+  const history = [];
+  const chain = D.focus || [];
+  let autoHeir = true, heirOrder = "child", lastRenderKey = "";
+
+  function heirs(id) {
+    const ks = (kids[id] || []).slice();
+    const att = ks.filter((c) => P(c).admitted >= 0), oth = ks.filter((c) => P(c).admitted < 0);
+    const pr = (proteges[id] || []).slice().sort((a, b) =>   // protégés who became teachers first
+      (P(a).hired < 0) - (P(b).hired < 0) || P(a).admitted - P(b).admitted);
+    const groups = heirOrder === "child" ? [att, oth, pr] : [pr, att, oth];
+    const seen = new Set(), out = [];
+    for (const g of groups) for (const c of g) if (!seen.has(c)) { seen.add(c); out.push(c); }
+    return out;
+  }
+  function nextHeir(id) {
+    const k = chain.indexOf(id);
+    if (k >= 0 && k + 1 < chain.length) return chain[k + 1];
+    const died = P(id).death;
+    const hs = heirs(id).filter((h) => D.people[h]);
+    const alive = hs.filter((h) => died < 0 || P(h).death < 0 || P(h).death > died);   // outlived them
+    const pool = alive.length ? alive : hs;
+    return pool.find((h) => heirs(h).length) ?? pool[0] ?? null;   // prefer an heir whose line continues
+  }
+  function relatives(id) {
+    const p = P(id), out = new Set();
+    if (!p) return out;
+    for (const x of [p.parent1, p.parent2, p.spouse]) if (x >= 0) out.add(x);
+    for (const c of kids[id] || []) { out.add(c); for (const g of kids[c] || []) out.add(g); }
+    for (const par of [p.parent1, p.parent2]) for (const s of kids[par] || []) if (s !== id) out.add(s);
+    return out;
+  }
+  let rel = new Set();
+  function follow(id, opts = {}) {
+    if (!D.people[id]) { toast("That person isn't in this viewer's window."); return; }
+    if (focus != null && focus !== id && !opts.noHistory) history.push(focus);
+    focus = id; rel = relatives(id); lastRenderKey = "";
+    const p = P(id);
+    if (!opts.stay) {   // jump to where their story is visible
+      const y = Math.max(D.window[0], Math.min(D.window[1], p.admitted >= 0 ? p.admitted : (p.hired >= 0 ? p.hired : p.birth + 16)));
+      if (year < y || (p.death >= 0 && year > p.death)) setFrame(frameForYear(y));
+    }
+    renderFollow();
+  }
+  function checkHeir() {
+    const p = P(focus);
+    if (!p || !autoHeir || p.death < 0 || year <= p.death) return;
+    const h = nextHeir(focus);
+    if (h != null && D.people[h]) {
+      toast(`${p.name} died in year ${p.death}. Now following ${nameOf(h)}.`);
+      follow(h, { stay: true });
+    }
+  }
+  function status(p) {
+    if (year < p.birth) return `Not yet born (born in year ${p.birth}).`;
+    if (p.death >= 0 && year > p.death) return `Died in year ${p.death}, aged ${p.death - p.birth}.`;
+    const age = year - p.birth;
+    const s = byId.get(p.id);
+    if (s) return `Student, year ${s[2]} of <b>${DEPTS[s[1]]}</b> · age ${age} · skill ${s[3]}`;
+    const t = tcById.get(p.id);
+    if (t) return `${t[2] ? "Head" : "Teacher"} of <b>${DEPTS[t[1]]}</b> · age ${age}`;
+    if (p.admitted < 0 || year < p.admitted) {
+      if (age < 16) return `A child, age ${age}.`;
+      return p.admitted < 0 ? `Age ${age}. Never attended the academy.` : `Age ${age}.`;
+    }
+    if (p.hired >= 0 && year > p.retired && p.retired >= 0) return `Retired teacher of ${DEPTS[p.teacher_dept]} · age ${age}`;
+    const why = { graduated: `Graduate of ${DEPTS[p.major] || "the academy"}`, expelled: "Expelled from the academy",
+      dropout: "Left the academy (dropped out)", died: "" }[p.left_reason] || "Former student";
+    return `${why} · age ${age}` + (p.master ? " · master" : "");
+  }
+  function basicTimeline(p) {
+    const out = [[p.birth, p.parent1 >= 0 ? `Born to ${esc(nameOf(p.parent1))} and ${esc(nameOf(p.parent2))}.` : "Born."]];
+    if (p.admitted >= 0) out.push([p.admitted, `Entered the academy, choosing <b>${DEPTS[p.first_major]}</b>.`]);
+    if (p.left >= 0) out.push([p.left, { graduated: `Graduated in ${DEPTS[p.major]}${p.master ? " as a <b>master</b>" : ""}.`,
+      expelled: "Expelled.", dropout: "Dropped out.", died: "Died as a student." }[p.left_reason] || "Left the academy."]);
+    if (p.hired >= 0) out.push([p.hired, `Joined the ${DEPTS[p.teacher_dept]} faculty.`]);
+    if (p.married >= 0) out.push([p.married, `Married ${esc(nameOf(p.spouse))}.`]);
+    for (const c of kids[p.id] || []) out.push([P(c).birth, `Child born: ${esc(nameOf(c))}.`]);
+    if (p.retired >= 0) out.push([p.retired, "Left the faculty."]);
+    if (p.death >= 0) out.push([p.death, `Died at ${p.death - p.birth}.`]);
+    return out.sort((a, b) => a[0] - b[0]);
+  }
+  const plink = (id, extra = "") => (id >= 0 && D.people[id])
+    ? `<button class="link" data-follow="${id}">${esc(nameOf(id))}</button>${extra}` : esc(nameOf(id)) + extra;
+  function tag(id) {
+    const p = P(id); if (!p) return "";
+    const bits = [];
+    if (p.admitted >= 0) bits.push(`★ ${DEPTS[p.major >= 0 ? p.major : p.first_major]}${p.master ? " master" : ""}`);
+    if (p.death >= 0) bits.push(`† ${p.death}`);
+    return bits.length ? ` <span class="muted">(${bits.join(", ")})</span>` : ` <span class="muted">(b. ${p.birth})</span>`;
+  }
+  function renderFollow() {
+    if (focus == null) return;
+    const key = `${focus}|${year}|${heirOrder}|${autoHeir}`;
+    if (key === lastRenderKey) return;
+    lastRenderKey = key;
+    const p = P(focus);
+    const tl = D.timelines[focus] || basicTimeline(p);
+    const hs = heirs(focus);
+    const ment = [];
+    let m = p.mentor;
+    while (m >= 0 && ment.length < 4 && D.people[m]) { ment.push(m); m = P(m).mentor; }
+    const html = `
+      <p class="who">${p.prodigy ? "⭐ " : ""}${esc(p.name)}</p>
+      <p class="life">${lifespan(p)} · mana ${p.mana} · family wealth ${p.wealth}%${p.generation ? ` · generation ${p.generation} of their line` : ""}</p>
+      <div class="status">${status(p)}</div>
+      <div class="row">
+        <button id="fJump">Jump to their arrival</button>
+        <button id="fBack" ${history.length ? "" : "disabled"}>◀ Previous person</button>
+        <button id="fUn">Unfollow</button>
+      </div>
+      <div class="row">
+        <select id="fHeir" aria-label="Choose an heir"><option value="">Follow an heir…</option>
+          ${hs.map((h) => `<option value="${h}">${esc(nameOf(h))} (${(kids[focus] || []).includes(h) ? "child" : "protégé"})</option>`).join("")}</select>
+        <select id="fOrder" aria-label="Heir order"><option value="child" ${heirOrder === "child" ? "selected" : ""}>children first</option>
+          <option value="protege" ${heirOrder === "protege" ? "selected" : ""}>protégés first</option></select>
+        <label class="tog"><input type="checkbox" id="fAuto" ${autoHeir ? "checked" : ""}> continue with heir at death</label>
+      </div>
+      <div class="scroll"><ul id="timeline">${tl.map(([y, t]) =>
+        `<li class="${y > year ? "future" : y === year ? "now" : ""}" data-year="${y}"><span class="y">Year ${y}</span><span>${t}</span></li>`).join("")}</ul></div>
+      <details open><summary>Family</summary><div class="tree">
+        <div><span class="lbl">Parents</span>${[p.parent1, p.parent2].filter((x) => x !== -1).map((x) => plink(x)).join(" & ") || "unrecorded"}</div>
+        <div><span class="lbl">Spouse</span>${p.spouse === -1 ? "—" : plink(p.spouse)}</div>
+        <div><span class="lbl">Children</span>${(kids[focus] || []).map((c) => plink(c, tag(c))).join(", ") || "—"}</div>
+      </div></details>
+      <details ${ment.length || (proteges[focus] || []).length ? "open" : ""}><summary>Teaching lineage</summary><div class="tree">
+        <div><span class="lbl">Mentors</span>${ment.map((x) => plink(x)).join(" ← ") || "—"}</div>
+        <div><span class="lbl">Protégés</span>${(proteges[focus] || []).map((c) => plink(c, tag(c))).join(", ") || "—"}</div>
+      </div></details>`;
+    $("fbody").innerHTML = html;
+    const cur = $("timeline").querySelector("li.now") || [...$("timeline").querySelectorAll("li:not(.future)")].pop();
+    if (cur) cur.scrollIntoView({ block: "nearest" });
+    $("fJump").onclick = () => follow(focus, { noHistory: true });
+    $("fBack").onclick = () => { const prev = history.pop(); if (prev != null) follow(prev, { noHistory: true }); };
+    $("fUn").onclick = () => { focus = null; rel = new Set(); $("fbody").innerHTML = '<p class="muted">Not following anyone.</p>'; };
+    $("fHeir").onchange = (e) => e.target.value && follow(+e.target.value);
+    $("fOrder").onchange = (e) => { heirOrder = e.target.value; lastRenderKey = ""; renderFollow(); };
+    $("fAuto").onchange = (e) => { autoHeir = e.target.checked; };
+    $("timeline").onclick = (e) => {
+      const li = e.target.closest("li"); if (!li) return;
+      const y = +li.dataset.year;
+      if (y < D.window[0] || y > D.window[1]) { toast(`Year ${y} is outside this viewer's window (${D.window[0]}–${D.window[1]}).`); return; }
+      setFrame(frameForYear(y));
+    };
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-follow]"); if (b) follow(+b.dataset.follow);
+  });
+
+  // search & notable
+  const allNames = Object.entries(D.people).map(([id, r]) => [+id, r[PC.name], r[PC.name].toLowerCase()]);
+  $("search").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const box = $("suggest");
+    if (q.length < 2) { box.style.display = "none"; return; }
+    const hits = allNames.filter((x) => x[2].includes(q)).slice(0, 10);
+    box.innerHTML = hits.map(([id, n]) => `<div data-follow="${id}">${esc(n)} <span class="muted">${lifespan(P(id))}</span></div>`).join("")
+      || `<div class="muted">No one by that name in this window.</div>`;
+    box.style.display = "block";
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#search-wrap")) $("suggest").style.display = "none"; });
+  for (const [title, list] of Object.entries(D.notable)) {
+    if (!list.length) continue;
+    const g = document.createElement("optgroup"); g.label = title;
+    for (const [id, why] of list) { const o = document.createElement("option"); o.value = id; o.textContent = `${nameOf(id)} — ${why}`; g.appendChild(o); }
+    $("notable").appendChild(g);
+  }
+  $("notable").onchange = (e) => { if (e.target.value) follow(+e.target.value); e.target.value = ""; };
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.style.display = "block";
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 3500);
+  }
+
+  // ---------- side panels
+  function updateTable() {
+    const titles = D.titles[year] || new Array(N).fill(0);
+    $("depts").tBodies[0].innerHTML = DEPTS.map((d, m) => {
+      const [maj, fac, pres, stig, dem] = F.D[fi][m];
+      return `<tr><td><span class="sw" style="background:${COLORS[m]}"></span>${d}</td><td>${maj}</td>
+        <td>${fac}</td><td>${pres.toFixed(0)}</td><td>${Math.round(stig)}%</td><td>${Math.round(dem)}%</td><td>${titles[m]}</td></tr>`;
+    }).join("");
+  }
+  let feedYear = null;
+  function updateFeed() {
+    if (feedYear === year) return;
+    feedYear = year;
+    let html = "";
+    for (let y = year; y >= Math.max(D.window[0], year - 6); y--) {
+      const lines = D.chronicle[y];
+      if (!lines || !lines.length) continue;
+      html += `<div class="${y === year ? "" : "old"}"><div class="yr">Year ${y}</div><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`;
+    }
+    $("feed").innerHTML = html || `<span class="muted">Nothing notable this year.</span>`;
+  }
+  function studentTip(r) {
+    const p = P(r[0]);
+    const [id, major, yr, skill, stress, mentor, elective, f1, f2, f3, rival] = r;
+    const friends = [f1, f2, f3].filter((x) => x >= 0).map(nameOf);
+    return `<b>${p && p.prodigy ? "⭐ " : ""}${esc(nameOf(id))}</b><br>
+      <span class="sw" style="background:${COLORS[major]}"></span>${DEPTS[major]}, year ${yr} · skill ${skill}<br>
+      ${p ? `mana ${p.mana} · wealth ${p.wealth}%${p.generation ? ` · gen ${p.generation}` : ""}<br>` : ""}
+      stress ${stress}%${elective >= 0 ? ` · elective: ${DEPTS[elective]}` : ""}<br>
+      ${mentor >= 0 ? `mentor: ${esc(nameOf(mentor))}<br>` : ""}${friends.length ? `friends: ${esc(friends.join(", "))}<br>` : ""}
+      ${rival >= 0 ? `rival: ${esc(nameOf(rival))}<br>` : ""}<span class="muted">click to follow</span>`;
+  }
+
+  // ---------- share chart
+  function drawShare() {
+    const w = share.width, h = share.height, ys = D.shares.years, S = D.shares.values;
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, w, h);
+    if (!ys.length) return;
+    const pad = 4 * dpr, x = (i) => pad + (i / Math.max(ys.length - 1, 1)) * (w - 2 * pad);
+    const base = new Array(ys.length).fill(0);
+    for (let m = 0; m < N; m++) {
+      sctx.beginPath();
+      for (let i = 0; i < ys.length; i++) sctx.lineTo(x(i), h - (base[i] + S[i][m]) * h);
+      for (let i = ys.length - 1; i >= 0; i--) sctx.lineTo(x(i), h - base[i] * h);
+      sctx.closePath();
+      sctx.fillStyle = COLORS[m]; sctx.fill();
+      sctx.strokeStyle = T.surface; sctx.lineWidth = 1 * dpr; sctx.stroke();
+      for (let i = 0; i < ys.length; i++) base[i] += S[i][m];
+    }
+    const i = ys.indexOf(year);
+    if (i >= 0) { sctx.fillStyle = T.ink; sctx.fillRect(x(i) - 1 * dpr, 0, 2 * dpr, h); }
+    if (focus != null) {   // the followed person's life span
+      const p = P(focus), a = ys.indexOf(Math.max(p.birth, ys[0])), b = ys.indexOf(p.death >= 0 ? Math.min(p.death, ys[ys.length - 1]) : ys[ys.length - 1]);
+      if (a >= 0 && b >= 0) { sctx.fillStyle = T.ink; sctx.fillRect(x(a), h - 3 * dpr, Math.max(2, x(b) - x(a)), 3 * dpr); }
+    }
+  }
+  share.addEventListener("click", (e) => {
+    const r = share.getBoundingClientRect(), ys = D.shares.years;
+    const i = Math.round(((e.clientX - r.left) / r.width) * (ys.length - 1));
+    setFrame(frameForYear(ys[Math.max(0, Math.min(ys.length - 1, i))]));
+  });
+
+  // ---------- campus drawing
+  let tposMap = new Map();
+  function draw(dt) {
+    const ctx = cctx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, Hh);
+    const r = hallR(), k = Math.min(1, dt / 220);
+    for (const [id, p] of pos) {
+      const s = byId.get(id);
+      if (s) { const t = target(id, s[1], s[2]); p.x += (t.x - p.x) * k; p.y += (t.y - p.y) * k; p.a = Math.min(1, p.a + k); }
+      else { p.a -= k * 0.8; if (p.a <= 0) pos.delete(id); }
+    }
+    const big = Math.max(10, W * 0.02), small = Math.max(9, W * 0.017);
+    ctx.textAlign = "center";
+    for (let m = 0; m < N; m++) {
+      const h = hall(m);
+      ctx.beginPath(); ctx.arc(h.x, h.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS[m] + "1f"; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = COLORS[m] + "aa"; ctx.stroke();
+      const above = h.y < Hh / 2;
+      ctx.font = `600 ${big}px system-ui, sans-serif`; ctx.fillStyle = T.ink;
+      ctx.fillText(DEPTS[m], h.x, above ? h.y - r - 8 : h.y + r + 16 + W * 0.02);
+      ctx.font = `${small}px system-ui, sans-serif`; ctx.fillStyle = T["ink-2"];
+      ctx.fillText(`${F.D[fi][m][0]} students`, h.x, above ? h.y - r - 8 - W * 0.022 : h.y + r + 16 + W * 0.042);
+    }
+    const champ = D.champions[year];
+    if (champ != null) {
+      ctx.fillStyle = T["ink-2"]; ctx.font = `${small}px system-ui, sans-serif`;
+      ctx.fillText(`Year ${year} champions`, W / 2, Hh / 2 - 4);
+      ctx.fillStyle = COLORS[champ]; ctx.font = `700 ${Math.max(12, W * 0.026)}px system-ui, sans-serif`;
+      ctx.fillText(`🏆 ${DEPTS[champ]}`, W / 2, Hh / 2 + W * 0.03);
+    }
+    // teachers' places
+    tposMap = new Map();
+    const byDept = Array.from({ length: N }, () => []);
+    for (const t of tcs) byDept[t[1]].push(t);
+    byDept.forEach((ts, m) => ts.forEach((t, j) => tposMap.set(t[0], teacherPos(m, j, ts.length))));
+    // relationship lines
+    const showF = $("tFriends").checked, showR = $("tRivals").checked, showM = $("tMentors").checked;
+    ctx.lineWidth = 1;
+    for (const s of rows) {
+      const a = pos.get(s[0]); if (!a || a.a < 0.3) continue;
+      const dim = focus != null && focus !== s[0] ? 0.35 : 1;
+      if (showF) for (const f of [s[7], s[8], s[9]]) {
+        if (f < 0 || f < s[0]) continue;
+        const b = pos.get(f); if (!b) continue;
+        ctx.strokeStyle = T.friend; ctx.globalAlpha = dim;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      if (showR && s[10] >= 0 && s[10] > s[0]) {
+        const b = pos.get(s[10]);
+        if (b) { ctx.strokeStyle = T.rival; ctx.globalAlpha = 0.6 * dim; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+      if (showM && s[5] >= 0 && tposMap.has(s[5])) {
+        const b = tposMap.get(s[5]);
+        ctx.strokeStyle = T.mentor; ctx.setLineDash([3, 3]); ctx.globalAlpha = 0.8 * dim;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+    ctx.globalAlpha = 1;
+    // the followed person's links on top
+    const fp = focus != null ? (pos.get(focus) || tposMap.get(focus)) : null;
+    if (focus != null && byId.has(focus) && fp) {
+      const s = byId.get(focus);
+      ctx.lineWidth = 2;
+      for (const f of [s[7], s[8], s[9]]) { const b = pos.get(f); if (f >= 0 && b) {
+        ctx.strokeStyle = T.ink; ctx.beginPath(); ctx.moveTo(fp.x, fp.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+      if (s[10] >= 0 && pos.get(s[10])) { const b = pos.get(s[10]);
+        ctx.strokeStyle = T.rival; ctx.beginPath(); ctx.moveTo(fp.x, fp.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      if (s[5] >= 0 && tposMap.get(s[5])) { const b = tposMap.get(s[5]);
+        ctx.strokeStyle = T.ink; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(fp.x, fp.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    // students
+    for (const [id, p] of pos) {
+      const s = byId.get(id), pp = D.people[id];
+      const major = s ? s[1] : null, skill = s ? s[3] : 30, rad = 2 + (skill / 100) * 4.5;
+      ctx.globalAlpha = Math.max(0, p.a) * (focus == null || focus === id || rel.has(id) ? 1 : 0.55);
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fillStyle = major != null ? COLORS[major] : T["ink-3"]; ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = T.surface; ctx.stroke();
+      if ((pp && pp[PC.prodigy]) || rel.has(id)) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2.5, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = T.gold; ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    // teachers
+    for (const t of tcs) {
+      const p = tposMap.get(t[0]), head = t[2] === 1, sz = head ? 6 : 4.5;
+      ctx.fillStyle = COLORS[t[1]]; ctx.strokeStyle = rel.has(t[0]) ? T.gold : T.ink; ctx.lineWidth = rel.has(t[0]) ? 2.5 : 1.2;
+      ctx.beginPath();
+      if (head) { ctx.moveTo(p.x, p.y - sz * 1.3); ctx.lineTo(p.x + sz, p.y); ctx.lineTo(p.x, p.y + sz * 1.3); ctx.lineTo(p.x - sz, p.y); ctx.closePath(); }
+      else ctx.rect(p.x - sz, p.y - sz, sz * 2, sz * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    // focus marker or banner
+    if (focus != null) {
+      const p = P(focus);
+      if (fp && (byId.has(focus) || tcById.has(focus))) {
+        ctx.beginPath(); ctx.arc(fp.x, fp.y, 11, 0, Math.PI * 2); ctx.lineWidth = 2.5; ctx.strokeStyle = T.ink; ctx.stroke();
+        ctx.font = `700 ${big}px system-ui, sans-serif`; ctx.fillStyle = T.ink; ctx.textAlign = "center";
+        const ly = fp.y - 16;
+        ctx.lineWidth = 4; ctx.strokeStyle = T.surface; ctx.strokeText(p.name, fp.x, ly); ctx.fillText(p.name, fp.x, ly);
+      } else {
+        ctx.font = `600 ${small}px system-ui, sans-serif`; ctx.textAlign = "left"; ctx.fillStyle = T["ink-2"];
+        const txt = `${p.name}: ${status(p).replace(/<[^>]+>/g, "")}`;
+        ctx.fillText(txt.length > 90 ? txt.slice(0, 88) + "…" : txt, 8, 16);
+      }
+    }
+  }
+
+  // ---------- hover & click
+  function hit(mx, my) {
+    let best = null, bd = 64;
+    for (const [id, p] of pos) {
+      if (!byId.has(id)) continue;
+      const d = (p.x - mx) ** 2 + (p.y - my) ** 2;
+      if (d < bd) { bd = d; best = { kind: "s", id }; }
+    }
+    for (const t of tcs) {
+      const p = tposMap.get(t[0]); if (!p) continue;
+      const d = (p.x - mx) ** 2 + (p.y - my) ** 2;
+      if (d < Math.min(bd, 81)) { bd = d; best = { kind: "t", t }; }
+    }
+    if (best) return best;
+    for (let m = 0; m < N; m++) {
+      const h = hall(m);
+      if ((h.x - mx) ** 2 + (h.y - my) ** 2 < hallR() ** 2) return { kind: "h", m };
+    }
+    return null;
+  }
+  campus.addEventListener("mousemove", (e) => {
+    const r = campus.getBoundingClientRect();
+    const h = hit(e.clientX - r.left, e.clientY - r.top);
+    if (!h) { tip.style.display = "none"; return; }
+    let html = "";
+    if (h.kind === "s") html = studentTip(byId.get(h.id));
+    else if (h.kind === "t") {
+      const p = P(h.t[0]);
+      html = `<b>${h.t[2] ? "◆ Head " : ""}${esc(nameOf(h.t[0]))}</b><br>teaches ${DEPTS[h.t[1]]}${p ? ` · age ${year - p.birth}` : ""}<br>
+        ${p && p.origin === "founder" ? "founding teacher" : p && p.origin === "outside_teacher" ? "wandering master" : "academy graduate"}<br>
+        <span class="muted">click to follow</span>`;
+    } else {
+      const [maj, fac, pres, stig, dem] = F.D[fi][h.m];
+      html = `<b>${DEPTS[h.m]}</b><br>${maj} students · ${fac} teachers<br>prestige ${pres.toFixed(0)} · stigma ${Math.round(stig)}% · demand ${Math.round(dem)}%`;
+    }
+    tip.innerHTML = html; tip.style.display = "block";
+    tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8) + "px";
+    tip.style.top = (e.clientY + 14) + "px";
+  });
+  campus.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  campus.addEventListener("click", (e) => {
+    const r = campus.getBoundingClientRect();
+    const h = hit(e.clientX - r.left, e.clientY - r.top);
+    if (h && h.kind === "s") follow(h.id, { stay: true });
+    else if (h && h.kind === "t") follow(h.t[0], { stay: true });
+  });
+
+  // ---------- controls
+  function setPlaying(p) { playing = p; $("play").textContent = p ? "❚❚ Pause" : "▶ Play"; }
+  $("play").onclick = () => { if (fi >= NF - 1) setFrame(0); setPlaying(!playing); };
+  $("back").onclick = () => { setPlaying(false); setFrame(fi - 1); };
+  $("fwd").onclick = () => { setPlaying(false); setFrame(fi + 1); };
+  $("scrub").oninput = (e) => setFrame(+e.target.value);
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "SELECT"].includes(e.target.tagName) && e.target.type !== "range") return;
+    if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+    if (e.code === "ArrowRight") $("fwd").click();
+    if (e.code === "ArrowLeft") $("back").click();
+  });
+  const FRAME_MS = 900;
+  function loop(t) {
+    const dt = last ? Math.min(100, t - last) : 16; last = t;
+    if (playing) {
+      acc += dt * +$("speed").value;
+      if (acc >= FRAME_MS) { acc = 0; if (fi < NF - 1) setFrame(fi + 1); else setPlaying(false); }
+    }
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  setFrame(0);
+  for (const s of rows) { const t = target(s[0], s[1], s[2]); pos.set(s[0], { x: t.x, y: t.y, a: 1 }); }
+  if (chain.length) follow(chain[0]);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
