@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import secrets
 import tomllib
 import webbrowser
 from pathlib import Path
@@ -24,6 +25,15 @@ def _parse_value(text: str):
         return tomllib.loads(f"v = {text}")["v"]
     except tomllib.TOMLDecodeError:
         return text
+
+
+def _file_sets_seed(path) -> bool:
+    """Does a config file pin the seed (top level or under [settings])?"""
+    if not path:
+        return False
+    with open(path, "rb") as f:
+        data = tomllib.load(f)
+    return "seed" in data or "seed" in data.get("settings", {})
 
 
 def _parse_sets(pairs: list[str]) -> dict:
@@ -43,10 +53,15 @@ def cmd_run(args) -> None:
     overrides = _parse_sets(args.set)
     if args.seed is not None:
         overrides["seed"] = args.seed
+    random_seed = "seed" not in overrides and not _file_sets_seed(args.config)
+    if random_seed:  # no seed anywhere → a fresh history every time
+        overrides["seed"] = secrets.randbelow(1_000_000)
     if args.years is not None:
         overrides["years"] = args.years
     overrides.setdefault("save_snapshots", not args.no_viewer)
     cfg = load_config(args.config, overrides)
+    if random_seed:
+        print(f"Random seed: {cfg.seed}  (re-run this exact history with --seed {cfg.seed})")
     name = args.name or (Path(args.config).stem if args.config else "baseline") + f"__seed={cfg.seed}"
     out = Path(args.out) / name
     summary = run_one(cfg, out, name)
@@ -144,7 +159,8 @@ def main() -> None:
 
     r = sub.add_parser("run", help="run one simulation")
     r.add_argument("config", nargs="?", help="TOML config (defaults used if omitted)")
-    r.add_argument("--seed", type=int)
+    r.add_argument("--seed", type=int,
+                   help="same seed + same settings = same history (default: a random seed, printed)")
     r.add_argument("--years", type=int)
     r.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                    help='override a setting, e.g. --set w_prestige=2 --set stigma.Necromancy=0')
