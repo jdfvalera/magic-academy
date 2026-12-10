@@ -133,9 +133,9 @@ button.x { padding: 0 8px; font-size: 12px; }
   <section class="card">
     <canvas id="campus" aria-label="Campus map: department halls with students"></canvas>
     <div class="legend">
-      <span>● student (size = skill)</span><span style="color:var(--gold)">◯ prodigy / family of the person you follow</span>
+      <span>● student (size = skill)</span><span>★ prodigy</span>
       <span>■ teacher</span><span>◆ head</span><span>— friendship</span><span style="color:var(--rival)">— rivalry</span>
-      <span>◎ colored rings = a lineage you ringed</span>
+      <span>◎ ring = the lineage of the person you follow (pinned lines in other colors)</span>
     </div>
   </section>
   <section class="side">
@@ -150,7 +150,7 @@ button.x { padding: 0 8px; font-size: 12px; }
     </div>
     <div class="card" id="lincard">
       <h2>Lineages on campus</h2>
-      <div id="lins"><p class="muted">Follow someone, then press <b>💍 Ring their lineage</b>. Everyone descended from them (or taught down their line) gets the same ring on campus, so you can see how far the line reaches into the school and how spread out it is.</p></div>
+      <div id="lins"><p class="muted">Follow someone and everyone in their lineage gets a ring on campus, so you can see how far the line reaches into the school and how spread out it is. Press <b>📌 Pin this ring</b> to keep a line ringed while you follow others.</p></div>
     </div>
     <div class="card">
       <h2>Share of students</h2>
@@ -305,7 +305,7 @@ const DATA = /*__DATA__*/null;
     updateTable(); updateFeed(); drawShare();
     if (focus != null) checkHeir();
     renderFollow();
-    if (lineages.length) renderLineages();
+    if (allRings().length) renderLineages();
   }
 
   // ---------- follow mode
@@ -333,19 +333,12 @@ const DATA = /*__DATA__*/null;
     const pool = alive.length ? alive : hs;
     return pool.find((h) => heirs(h).length) ?? pool[0] ?? null;   // prefer an heir whose line continues
   }
-  function relatives(id) {
-    const p = P(id), out = new Set();
-    if (!p) return out;
-    for (const x of [p.parent1, p.parent2, p.spouse]) if (x >= 0) out.add(x);
-    for (const c of kids[id] || []) { out.add(c); for (const g of kids[c] || []) out.add(g); }
-    for (const par of [p.parent1, p.parent2]) for (const s of kids[par] || []) if (s !== id) out.add(s);
-    return out;
-  }
-  let rel = new Set();
   function follow(id, opts = {}) {
     if (!D.people[id]) { toast("That person isn't in this viewer's window."); return; }
     if (focus != null && focus !== id && !opts.noHistory) history.push(focus);
-    focus = id; rel = relatives(id); lastRenderKey = "";
+    focus = id; lastRenderKey = "";
+    // the ring marks the lineage of the person you chose; following their heirs keeps the same root
+    if (!opts.heir || !followLine) setFollowLine(id, ringKind);
     const p = P(id);
     if (!opts.stay) {   // jump to where their story is visible
       const y = Math.max(D.window[0], Math.min(D.window[1], p.admitted >= 0 ? p.admitted : (p.hired >= 0 ? p.hired : p.birth + 16)));
@@ -359,7 +352,7 @@ const DATA = /*__DATA__*/null;
     const h = nextHeir(focus);
     if (h != null && D.people[h]) {
       toast(`${p.name} died in year ${p.death}. Now following ${nameOf(h)}.`);
-      follow(h, { stay: true });
+      follow(h, { stay: true, heir: true });
     }
   }
   function status(p) {
@@ -425,8 +418,11 @@ const DATA = /*__DATA__*/null;
   }
 
   // ---------- lineages
-  const RING = ["#d946ef", "#06b6d4", "#84cc16"];
-  const lineages = [];
+  const RING = ["#d946ef", "#06b6d4", "#84cc16", "#f59e0b"];   // [0] = followed line, others = pinned
+  const lineages = [];          // pinned lines
+  let followLine = null;        // the line of the person you follow
+  let ringKind = "blood";
+  const allRings = () => (followLine ? [followLine, ...lineages] : lineages.slice());
   function lineMembers(root, kind) {
     const seen = new Set([root]), stack = [root];
     while (stack.length) {
@@ -436,11 +432,7 @@ const DATA = /*__DATA__*/null;
     }
     return seen;
   }
-  function addLineage(root, kind) {
-    if (lineages.some((l) => l.root === root && l.kind === kind)) { toast("That lineage is already ringed."); return; }
-    if (lineages.length >= RING.length) lineages.shift();
-    const used = new Set(lineages.map((l) => l.color));
-    const color = RING.find((c) => !used.has(c));
+  function makeLine(root, kind, color) {
     const members = lineMembers(root, kind);
     // presence over time: members at the academy per frame, split by department (teachers by their dept)
     const series = new Array(NF);
@@ -450,26 +442,40 @@ const DATA = /*__DATA__*/null;
       for (let k = 0; k < t.length; k += TCS) if (members.has(t[k])) c[t[k + 1]]++;
       series[i] = c;
     }
-    lineages.push({ root, kind, color, members, series });
-    toast(`Ringed the ${kind === "blood" ? "family" : kind === "teaching" ? "teaching" : "family & teaching"} line of ${nameOf(root)}: ${members.size} people.`);
+    return { root, kind, color, members, series };
+  }
+  function setFollowLine(root, kind) {
+    if (!(followLine && followLine.root === root && followLine.kind === kind)) followLine = makeLine(root, kind, RING[0]);
+    renderLineages();
+  }
+  function pinLine() {
+    if (!followLine) return;
+    if (lineages.some((l) => l.root === followLine.root && l.kind === followLine.kind)) { toast("That line is already pinned."); return; }
+    if (lineages.length >= RING.length - 1) lineages.shift();
+    const used = new Set(lineages.map((l) => l.color));
+    const color = RING.slice(1).find((c) => !used.has(c));
+    lineages.push({ ...followLine, color });
+    toast(`Pinned the line of ${nameOf(followLine.root)}. It keeps its ring while you follow others.`);
     renderLineages();
   }
   function renderLineages() {
-    if (!lineages.length) { $("lins").innerHTML = '<p class="muted">No lineages ringed.</p>'; return; }
-    $("lins").innerHTML = lineages.map((l, j) => {
+    const rings = allRings();
+    if (!rings.length) { $("lins").innerHTML = '<p class="muted">Follow someone to ring their lineage.</p>'; return; }
+    $("lins").innerHTML = rings.map((l, j) => {
+      const pinned = l !== followLine, pj = lineages.indexOf(l);
       const c = l.series[fi], total = c.reduce((a, b) => a + b, 0);
       const depts = c.filter((x) => x > 0).length;
       let peak = 0, peakI = 0;
       l.series.forEach((x, i) => { const v = x.reduce((a, b) => a + b, 0); if (v > peak) { peak = v; peakI = i; } });
       const kind = l.kind === "blood" ? "family line" : l.kind === "teaching" ? "teaching line" : "family & teaching line";
       return `<div class="lin"><div class="hd"><span class="ring" style="border-color:${l.color}"></span>
-          <span class="t"><button class="link" data-follow="${l.root}">${esc(nameOf(l.root))}</button>'s ${kind}</span>
-          <button class="x" data-unring="${j}" aria-label="Remove ring">✕</button></div>
+          <span class="t"><button class="link" data-follow="${l.root}">${esc(nameOf(l.root))}</button>'s ${kind}${pinned ? "" : ' <span class="muted">(following)</span>'}</span>
+          ${pinned ? `<button class="x" data-unring="${pj}" aria-label="Unpin">✕</button>` : ""}</div>
         <div class="now">${l.members.size} people in the line · <b>${total}</b> at the academy now${total ? `, across ${depts} department${depts > 1 ? "s" : ""}` : ""} · peak ${peak} (year ${F.y[peakI]})</div>
         <div class="split">${c.map((v, m) => v ? `<span title="${DEPTS[m]}: ${v}" style="flex:${v};background:${COLORS[m]}"></span>` : "").join("")}</div>
         <canvas data-lin="${j}" aria-label="Members of the line at the academy over time"></canvas></div>`;
     }).join("");
-    document.querySelectorAll("canvas[data-lin]").forEach((cv) => drawLineChart(cv, lineages[+cv.dataset.lin]));
+    document.querySelectorAll("canvas[data-lin]").forEach((cv) => drawLineChart(cv, rings[+cv.dataset.lin]));
   }
   function drawLineChart(cv, l) {
     const r = cv.getBoundingClientRect(), w = (cv.width = r.width * dpr), h = (cv.height = r.height * dpr);
@@ -503,13 +509,15 @@ const DATA = /*__DATA__*/null;
     let m = p.mentor;
     while (m >= 0 && ment.length < 4 && D.people[m]) { ment.push(m); m = P(m).mentor; }
     const html = `
-      <p class="who">${p.prodigy ? "⭐ " : ""}${esc(p.name)}</p>
+      <p class="who">${p.prodigy ? "★ " : ""}${esc(p.name)}</p>
       <p class="life">${lifespan(p)} · mana ${p.mana} · family wealth ${p.wealth}%${p.generation ? ` · generation ${p.generation} of their line` : ""}</p>
       <div class="status">${status(p)}</div>
       <div class="row">
-        <button id="fRing" title="Put a ring on everyone in their line">💍 Ring their lineage</button>
-        <select id="fRingKind" aria-label="Which lineage"><option value="blood">family (descendants)</option>
-          <option value="teaching">teaching (protégés)</option><option value="both">both</option></select>
+        <select id="fRingKind" aria-label="Which lineage gets the ring">
+          <option value="blood" ${ringKind === "blood" ? "selected" : ""}>ring: family line</option>
+          <option value="teaching" ${ringKind === "teaching" ? "selected" : ""}>ring: teaching line</option>
+          <option value="both" ${ringKind === "both" ? "selected" : ""}>ring: both</option></select>
+        <button id="fPin" title="Keep this line ringed while you follow other people">📌 Pin this ring</button>
       </div>
       ${statsHTML(p)}
       <div class="row">
@@ -539,10 +547,11 @@ const DATA = /*__DATA__*/null;
     const cur = $("timeline").querySelector("li.now") || [...$("timeline").querySelectorAll("li:not(.future)")].pop();
     if (cur) cur.scrollIntoView({ block: "nearest" });
     $("fJump").onclick = () => follow(focus, { noHistory: true });
-    $("fRing").onclick = () => addLineage(focus, $("fRingKind").value);
+    $("fPin").onclick = pinLine;
+    $("fRingKind").onchange = (e) => { ringKind = e.target.value; setFollowLine(followLine ? followLine.root : focus, ringKind); };
     $("fBack").onclick = () => { const prev = history.pop(); if (prev != null) follow(prev, { noHistory: true }); };
-    $("fUn").onclick = () => { focus = null; rel = new Set(); $("fbody").innerHTML = '<p class="muted">Not following anyone.</p>'; };
-    $("fHeir").onchange = (e) => e.target.value && follow(+e.target.value);
+    $("fUn").onclick = () => { focus = null; followLine = null; renderLineages(); $("fbody").innerHTML = '<p class="muted">Not following anyone.</p>'; };
+    $("fHeir").onchange = (e) => e.target.value && follow(+e.target.value, { heir: true });
     $("fOrder").onchange = (e) => { heirOrder = e.target.value; lastRenderKey = ""; renderFollow(); };
     $("fAuto").onchange = (e) => { autoHeir = e.target.checked; };
     $("timeline").onclick = (e) => {
@@ -607,12 +616,12 @@ const DATA = /*__DATA__*/null;
     const p = P(r[0]);
     const [id, major, yr, skill, stress, mentor, elective, f1, f2, f3, rival] = r;
     const friends = [f1, f2, f3].filter((x) => x >= 0).map(nameOf);
-    return `<b>${p && p.prodigy ? "⭐ " : ""}${esc(nameOf(id))}</b><br>
+    return `<b>${p && p.prodigy ? "★ prodigy · " : ""}${esc(nameOf(id))}</b><br>
       <span class="sw" style="background:${COLORS[major]}"></span>${DEPTS[major]}, year ${yr} · skill ${skill}<br>
       ${p ? `mana ${p.mana} · wealth ${p.wealth}%${p.generation ? ` · gen ${p.generation}` : ""}<br>` : ""}
       stress ${stress}%${elective >= 0 ? ` · elective: ${DEPTS[elective]}` : ""}<br>
       ${mentor >= 0 ? `mentor: ${esc(nameOf(mentor))}<br>` : ""}${friends.length ? `friends: ${esc(friends.join(", "))}<br>` : ""}
-      ${rival >= 0 ? `rival: ${esc(nameOf(rival))}<br>` : ""}${[...lineages].filter((l) => l.members.has(id)).map((l) =>
+      ${rival >= 0 ? `rival: ${esc(nameOf(rival))}<br>` : ""}${allRings().filter((l) => l.members.has(id)).map((l) =>
         `<span style="color:${l.color}">◎</span> line of ${esc(nameOf(l.root))}<br>`).join("")}<span class="muted">click for stats & to follow</span>`;
   }
 
@@ -647,6 +656,14 @@ const DATA = /*__DATA__*/null;
   });
 
   // ---------- campus drawing
+  function star(ctx, x, y, r) {   // five-pointed star path
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rr = i % 2 ? r * 0.45 : r, a = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+  }
   let tposMap = new Map();
   function draw(dt) {
     const ctx = cctx;
@@ -722,16 +739,16 @@ const DATA = /*__DATA__*/null;
     for (const [id, p] of pos) {
       const s = byId.get(id), pp = D.people[id];
       const major = s ? s[1] : null, skill = s ? s[3] : 30, rad = 2 + (skill / 100) * 4.5;
-      ctx.globalAlpha = Math.max(0, p.a) * (focus == null || focus === id || rel.has(id) ? 1 : 0.55);
-      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      const inLine = followLine && followLine.members.has(id);
+      ctx.globalAlpha = Math.max(0, p.a) * (focus == null || focus === id || inLine ? 1 : 0.55);
+      const prodigy = pp && pp[PC.prodigy];
+      const size = prodigy ? rad * 2 + 2 : rad;
+      if (prodigy) star(ctx, p.x, p.y, size); else { ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); }
       ctx.fillStyle = major != null ? COLORS[major] : T["ink-3"]; ctx.fill();
-      ctx.lineWidth = 1; ctx.strokeStyle = T.surface; ctx.stroke();
-      if ((pp && pp[PC.prodigy]) || rel.has(id)) {
-        ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2.5, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = T.gold; ctx.stroke();
-      }
-      lineages.forEach((l, j) => {
+      ctx.lineWidth = prodigy ? 1.3 : 1; ctx.strokeStyle = prodigy ? T.ink : T.surface; ctx.stroke();
+      allRings().forEach((l, j) => {
         if (!l.members.has(id)) return;
-        const rr = rad + 4.5 + j * 3;
+        const rr = size + 4.5 + j * 3;
         ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, Math.PI * 2); ctx.lineWidth = 3.5; ctx.strokeStyle = T.surface; ctx.stroke();
         ctx.lineWidth = 2.2; ctx.strokeStyle = l.color; ctx.stroke();
       });
@@ -740,12 +757,12 @@ const DATA = /*__DATA__*/null;
     // teachers
     for (const t of tcs) {
       const p = tposMap.get(t[0]), head = t[2] === 1, sz = head ? 6 : 4.5;
-      ctx.fillStyle = COLORS[t[1]]; ctx.strokeStyle = rel.has(t[0]) ? T.gold : T.ink; ctx.lineWidth = rel.has(t[0]) ? 2.5 : 1.2;
+      ctx.fillStyle = COLORS[t[1]]; ctx.strokeStyle = T.ink; ctx.lineWidth = 1.2;
       ctx.beginPath();
       if (head) { ctx.moveTo(p.x, p.y - sz * 1.3); ctx.lineTo(p.x + sz, p.y); ctx.lineTo(p.x, p.y + sz * 1.3); ctx.lineTo(p.x - sz, p.y); ctx.closePath(); }
       else ctx.rect(p.x - sz, p.y - sz, sz * 2, sz * 2);
       ctx.fill(); ctx.stroke();
-      lineages.forEach((l, j) => {
+      allRings().forEach((l, j) => {
         if (!l.members.has(t[0])) return;
         ctx.beginPath(); ctx.arc(p.x, p.y, sz + 4 + j * 3, 0, Math.PI * 2); ctx.lineWidth = 2.2; ctx.strokeStyle = l.color; ctx.stroke();
       });
