@@ -267,6 +267,8 @@ def _year_lines(evs: list[dict]) -> list[str]:
         add(f"{_n(len(drops), 'student')} dropped out.")
     if by["expelled"]:
         add(f"{_n(len(by['expelled']), 'student')} {'was' if len(by['expelled']) == 1 else 'were'} expelled after failing twice.")
+    if by["unfinished"]:
+        add(f"{_n(len(by['unfinished']), 'student')} left after {by['unfinished'][0]['years']} years without finishing their degree.")
     return out
 
 

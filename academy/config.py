@@ -80,8 +80,12 @@ class Config:
 
     # --- learning (§8.1, §8.2) ---
     base_learning_rate: float = 0.035  # weekly share of the gap to mana closed by a full-time student at quality 1
-    major_hours: float = 0.8  # share of weekly time spent on the major when taking an elective
-    elective_hours: float = 0.2  # share of weekly time spent on the elective
+    major_courses_per_term: int = 2        # major subjects taken each term (time is split evenly between subjects)
+    max_electives_per_term: int = 1        # elective subjects allowed per term
+    major_credits_to_graduate: int = 16    # major subjects to pass to graduate (2 a term × 8 terms)
+    max_elective_credits: int = 8          # electives allowed over a whole degree
+    max_years: int = 6                     # students still short of major subjects after this many years leave unfinished
+    elective_temperature: float = 8.0      # how adventurous elective picks are, in score points (0 = always the top choice)
     elective_friend_pull: float = 20.0     # points toward friends' departments when picking electives
     faculty_per_dept: int = 3              # starting faculty (fixed forever if teachers are off)
     teaching_ability: float = 0.6          # used when teachers are off

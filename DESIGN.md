@@ -22,7 +22,7 @@ students enroll, learn, befriend, compete, switch majors, graduate, and become t
 | Tick | 1 week |
 | Term | 15 ticks |
 | Year | 2 terms = 30 ticks |
-| Study length | 4 years |
+| Study length | 4 years normally (16 major subjects); up to 6 |
 
 **Yearly calendar**
 - **Start of year:** world events → families (deaths, adult lives, marriages, births, coming of age) →
@@ -137,7 +137,9 @@ score[m] = affinity[m]
 - Allowed only from **year 2** onward and never in the final year.
 - A student switches if another magic's affinity beats their major's by **≥ 15** and stays ahead for
   **a full term** (hysteresis — keeps students loyal unless something truly pulls them).
-- Switching costs some progress (skill in the new major starts from whatever they built via electives).
+- Switching costs time: electives already taken in the new magic count as major subjects, but the old
+  major's subjects don't, so switchers must make up the rest (§8.5). Late switchers often need 5–6
+  years; switchers average ~5.9 years to graduate vs ~4.05 for everyone else.
 
 ---
 
@@ -209,12 +211,11 @@ The chronicle marks when a magic becomes **feared** (stigma ≥ `stigma_feared`,
 fear **fades** (below `stigma_accepted`, 0.25).
 
 Findings (`experiments/stigma_origins.toml`, 6 seeds × 150 years): emergent stigma reaches about the
-same overall level as preset (mean 0.21 vs 0.19), but *which* magic becomes the outcast varies by
-history. With harm alone, stigma spreads thinly and lands somewhere different almost every time; with
-strangeness and class prejudice alone, there is little stigma (mean 0.07), mostly on Necromancy;
-together they concentrate it on risky, expensive magics — Conjuration (0.42), Evocation and
-Necromancy (0.35). Costly materials keep poorer outsiders out of their electives, so few outsiders
-know them, and risky magic causes the accidents.
+preset's overall level (mean 0.16 vs 0.19), but *which* magic becomes the outcast varies by history —
+usually risky, expensive magics (Necromancy 0.29, Conjuration 0.23, Evocation 0.20 on average).
+Harm alone spreads stigma thinly; strangeness and class prejudice alone barely create any (0.05).
+Costly materials keep poorer outsiders out of their electives, so few outsiders know them, and risky
+magic causes the accidents.
 
 ---
 
@@ -226,17 +227,22 @@ gain[m] = base_rate
         × studiousness
         × teacher_quality[m]                      # avg teaching_ability of dept, reduced by crowding
         × (1 − skill[m] / mana)                    # room left under mana cap
-        × hours[m]                                 # ~80% major, up to 20% electives
+        × hours[m]                                 # time split evenly between the term's subjects
         + tutoring_bonus (wealth) + mentor_bonus + rival_bonus
 ```
 
 **Crowding:** `teacher_quality[m]` drops as `(majors + elective students) / faculty[m]` rises (➖).
 
-### 8.2 Electives
-- Up to 20% of weekly hours; 0–2 electives per term.
-- Chosen by secondary affinities, friends' departments, teacher charisma, cost.
-- More studious students take more electives.
-- Electives build hybrid skill → needed for cross-department spells (§11) and tournament counters (§9).
+### 8.2 Subjects and electives
+- Each term a student takes **2 major subjects** (`major_courses_per_term`) and **at most 1 elective**
+  (`max_electives_per_term`), up to **8 electives over the whole degree** (`max_elective_credits`).
+  Weekly time is split evenly between the term's subjects: ⅔ major + ⅓ elective, or all major.
+- More studious students take electives more often (chance per term = studiousness).
+- Which elective: scored by affinity, friends in that department, the department's teacher charisma,
+  and material cost — then picked **by weighted chance** (`elective_temperature`, in score points),
+  so favorites are likeliest but students explore. `elective_temperature = 0` always takes the top.
+- Electives build cross-magic skill → hybrid spells (§11), tournament counters (§9), familiarity
+  that erodes emergent stigma (§7a), and the credits a student keeps if they switch into that magic.
 
 ### 8.3 Teacher influence
 | Influence | Rule |
@@ -255,10 +261,12 @@ gain[m] = base_rate
 - Teachers retire after ~25–35 years.
 
 ### 8.5 Exams and progression
-- End of each year: exam score = major skill relative to year-level expectation + noise.
-- Fail → repeat year (stress ↑). Fail twice → expelled.
-- **Dropout:** weekly chance ∝ stress × (1 − wealth).
-- Graduate after year 4 → become alumni (§10) or faculty (§8.4).
+- End of each year: exam score = major skill + noise, graded on a curve within each year level.
+- Fail → that year's major subjects don't count and the year is repeated (stress ↑). Fail twice → expelled.
+- **Dropout:** chance per term ∝ stress² × (1 − wealth).
+- **Graduate** once **16 major subjects** are passed (`major_credits_to_graduate`) — normally after 4
+  years. Switching or failing means staying longer; anyone still short after **6 years** at the
+  academy (`max_years`) leaves without finishing. Graduates become alumni (§10) or faculty (§8.4).
 
 ---
 
@@ -308,9 +316,8 @@ both the matchup bonus and for which elective magics can counter an opponent.
 
 Finding (`experiments/tournament.toml`, 6 seeds × 150 years): counter-spells **don't help underdogs**.
 Discoveries come mostly from large, skilled departments, so it is usually the dominant magic erasing
-its own weaknesses. In the default world (Necromancy stigmatized) the top department's titles rise
-from ~50 to ~63–69 of 150 and diversity dips slightly (4.7 → 4.4); without Necromancy's stigma the top
-department already wins ~67 and counters change little.
+its own weaknesses: the top department's titles rise from ~35 to ~50 of 150 with Necromancy
+stigmatized (default), and from ~45 to ~51 without.
 
 ---
 

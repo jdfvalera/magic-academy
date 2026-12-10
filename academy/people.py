@@ -10,7 +10,7 @@ import numpy as np
 
 ORIGINS = ["outsider", "legacy", "child", "founder", "outside_teacher", "grandchild"]
 ORIGIN = {name: i for i, name in enumerate(ORIGINS)}
-LEFT_REASONS = ["", "graduated", "expelled", "dropout", "died"]
+LEFT_REASONS = ["", "graduated", "expelled", "dropout", "died", "unfinished"]
 LEFT = {name: i for i, name in enumerate(LEFT_REASONS)}
 
 # column name → (dtype, fill value)

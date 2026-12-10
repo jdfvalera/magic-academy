@@ -33,6 +33,10 @@ class Students:
     admitted: np.ndarray      # (N,) calendar year admitted
     first_major: np.ndarray   # (N,)
     discoveries: np.ndarray   # (N,) int
+    major_credits: np.ndarray     # (N,) major subjects passed in the current major
+    elective_credits: np.ndarray  # (N,) electives taken (counts toward the degree's elective cap)
+    elective_by: np.ndarray       # (N, 8) electives taken per magic (credited if they switch into it)
+    credits_year: np.ndarray      # (N,) major subjects earned this year (lost if they fail the year)
     names: list[str] = field(default_factory=list)
 
     def __len__(self) -> int:
@@ -60,7 +64,9 @@ class Students:
             sociable=z(), wealth=z(), prodigy=z(bool), scholarship=z(bool), baseline=zz(),
             affinity=zz(), skill=zz(), stress=z(), fame=z(), mentor=np.full(n, -1),
             elective=np.full(n, -1), lead_target=np.full(n, -1), lead_terms=z(int),
-            admitted=z(int), first_major=z(int), discoveries=z(int), names=[""] * n,
+            admitted=z(int), first_major=z(int), discoveries=z(int), major_credits=z(int),
+            elective_credits=z(int), elective_by=np.zeros((n, N_DEPTS), int), credits_year=z(int),
+            names=[""] * n,
         )
 
 

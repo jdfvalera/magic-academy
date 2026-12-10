@@ -129,6 +129,8 @@ def build_viewer(run_dir: str | Path, focus: list[int] | None = None, start: int
     timelines = {pid: [[y, _md(t)] for y, t in h.timeline(pid)] for pid in sorted(rich) if pid in people}
 
     # ---------- academy-wide panels
+    cfg = json.loads((run_dir / "config.json").read_text()) if (run_dir / "config.json").exists() else {}
+    rules = {"major": cfg.get("major_credits_to_graduate", 16), "electives": cfg.get("max_elective_credits", 8)}
     yearly = pd.read_csv(run_dir / "yearly.csv")
     yearly = yearly[(yearly["year"] >= start) & (yearly["year"] <= end)]
     shares = yearly.pivot(index="year", columns="dept", values="share")[DEPARTMENTS]
@@ -143,7 +145,7 @@ def build_viewer(run_dir: str | Path, focus: list[int] | None = None, start: int
     data = {
         "name": run_dir.name, "departments": DEPARTMENTS, "colors": [COLORS[d] for d in DEPARTMENTS],
         "window": [start, end], "frames": frames, "stride": int(S.shape[1]), "tc_stride": int(TC.shape[1]),
-        "has_stats": Mag is not None,
+        "has_stats": Mag is not None, "rules": rules,
         "people_cols": cols, "people": people, "timelines": timelines,
         "focus": focus, "notable": {k: [[pid, why] for pid, why in v if pid in people] for k, v in notable.items()},
         "shares": {"years": [int(y) for y in shares.index],

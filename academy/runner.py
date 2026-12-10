@@ -81,6 +81,13 @@ def summarize(academy: Academy) -> dict[str, Any]:
         "masters": int(yearly["masters"].sum()),
         "prodigies": count["prodigy_arrives"],
         "dropouts": count["dropout"],
+        "unfinished": count["unfinished"],
+        "graduated_on_time": round(float((alumni["years_enrolled"] <= 4).mean()), 3)
+        if len(alumni) and "years_enrolled" in alumni else None,
+        "mean_years_to_graduate": round(float(alumni["years_enrolled"].mean()), 2)
+        if len(alumni) and "years_enrolled" in alumni else None,
+        "electives_per_graduate": round(float(alumni["electives_taken"].mean()), 2)
+        if len(alumni) and "electives_taken" in alumni else None,
         "expelled": int(yearly["expelled"].sum()),
         # incidents & world
         "discoveries": count["discovery"],

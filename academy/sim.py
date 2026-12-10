@@ -33,7 +33,7 @@ from .state import Students
 
 _COUSIN_PAIRS = [(IDX[a], IDX[b]) for a, b in COUSINS]
 SNAP_COLS = ["id", "major", "year", "skill", "stress", "mentor", "elective",
-             "friend1", "friend2", "friend3", "rival", "discoveries"]
+             "friend1", "friend2", "friend3", "rival", "discoveries", "major_credits", "elective_credits"]
 
 
 class Academy:
@@ -72,6 +72,8 @@ class Academy:
         self.discovered_pair = np.zeros((N_DEPTS, N_DEPTS))
         self.witness = np.zeros(N_DEPTS)
         self.last_scandals = np.zeros(N_DEPTS)
+        self.H = np.zeros((0, N_DEPTS))                  # this term's hours per student × magic
+        self.E = np.zeros((0, N_DEPTS), bool)            # this term's electives
         # duel matchups: inherent edges, changed over time by counter-spells (§9)
         self.base_edge = tournament.base_edges()
         self.edge = self.base_edge.copy()
@@ -284,10 +286,15 @@ class Academy:
 
     # --------------------------------------------------------------- the term
     def _hours(self) -> np.ndarray:
-        cfg, s = self.cfg, self.students
+        """This term's subjects: `major_courses_per_term` in the major, plus up to
+        `max_electives_per_term` electives (while under the degree's elective cap). Weekly time is
+        split evenly between subjects. Returns hours (N, 8); also sets self.E (electives taken)."""
+        cfg, s, rng = self.cfg, self.students, self.rng
         n = len(s)
         rows = np.arange(n)
-        takes = self.rng.random(n) < s.studious
+        room = np.maximum(cfg.max_elective_credits - s.elective_credits, 0)
+        want = rng.random(n) < s.studious                       # studious students take electives more often
+        k = np.where(want, np.minimum(cfg.max_electives_per_term, room), 0)
         score = s.affinity.copy()
         if cfg.enable_social:
             score += cfg.elective_friend_pull * s.sociable[:, None] * social.friend_share(self)
@@ -296,12 +303,20 @@ class Academy:
         if cfg.enable_wealth:
             score -= cfg.w_cost * self.cost[None, :] * ((1 - s.wealth) * ~s.scholarship)[:, None]
         score[rows, s.major] = -np.inf
-        elective = score.argmax(axis=1)
-        s.elective = np.where(takes, elective, -1)
-        H = np.zeros((n, N_DEPTS))
-        H[rows, s.major] = np.where(takes, cfg.major_hours, 1.0)
-        H[np.flatnonzero(takes), elective[takes]] = cfg.elective_hours
-        self.c_electives = np.bincount(elective[takes], minlength=N_DEPTS)
+        # pick electives by weighted chance (Gumbel top-k): favorites are likely, but students explore
+        if cfg.elective_temperature > 0:
+            score = score / cfg.elective_temperature + rng.gumbel(size=score.shape)
+        order = np.argsort(-score, axis=1)
+        E = np.zeros((n, N_DEPTS), bool)
+        for j in range(int(k.max()) if n else 0):
+            pick = k > j
+            E[np.flatnonzero(pick), order[pick, j]] = True
+        s.elective = np.where(k > 0, order[:, 0], -1)          # the (first) elective, for display
+        courses = cfg.major_courses_per_term + E.sum(axis=1)
+        H = E / courses[:, None]
+        H[rows, s.major] = cfg.major_courses_per_term / courses
+        self.E = E
+        self.c_electives = E.sum(axis=0)
         return H
 
     def _learn(self, H: np.ndarray) -> None:
@@ -323,6 +338,14 @@ class Academy:
         gap = np.maximum(s.mana[:, None] - s.skill, 0.0)
         # closed form of `ticks_per_term` weekly steps of skill += r × (mana − skill)
         s.skill = s.skill + gap * (1 - (1 - r) ** cfg.ticks_per_term)
+
+    def _earn_credits(self) -> None:
+        """Each term passed: the major subjects and electives taken count toward the degree."""
+        s, E = self.students, self.E
+        s.major_credits += self.cfg.major_courses_per_term
+        s.credits_year += self.cfg.major_courses_per_term
+        s.elective_credits += E.sum(axis=1)
+        s.elective_by += E
 
     def _update_affinity(self, H: np.ndarray) -> None:
         cfg, s = self.cfg, self.students
@@ -415,6 +438,11 @@ class Academy:
                        from_dept=DEPARTMENTS[old], dept=DEPARTMENTS[new],
                        prodigy=bool(s.prodigy[i]), year_level=int(s.year[i]))
             s.major[i] = new
+            moved = int(s.elective_by[i, new])          # electives in the new magic now count as major subjects
+            s.major_credits[i] = moved
+            s.elective_by[i, new] = 0
+            s.elective_credits[i] -= moved
+            s.credits_year[i] = 0
             s.mentor[i] = -1
             s.lead_terms[i] = 0
             s.lead_target[i] = -1
@@ -425,9 +453,11 @@ class Academy:
             return
         teachers.assign_mentors(self)
         H = self._hours()
+        self.H = H
         if cfg.enable_social:
-            social.update(self)
+            social.update(self, H)
         self._learn(H)
+        self._earn_credits()
         if cfg.enable_incidents:
             incidents.discoveries(self)
             incidents.accidents(self, H)
@@ -476,8 +506,18 @@ class Academy:
                 self.event("expelled", student=s.names[i], student_id=int(s.id[i]), dept=DEPARTMENTS[s.major[i]])
         self.c_expelled += np.bincount(s.major[expelled], minlength=N_DEPTS)
 
-        # graduation
-        graduating = ~failed & ~expelled & (s.year >= 4)
+        # a failed year's major subjects don't count; they must be taken again
+        s.major_credits = np.maximum(s.major_credits - np.where(failed, s.credits_year, 0), 0)
+        s.credits_year[:] = 0
+
+        # graduation: enough major subjects passed
+        graduating = ~failed & ~expelled & (s.major_credits >= cfg.major_credits_to_graduate)
+        enrolled = self.year - s.admitted + 1                # calendar years at the academy, failures included
+        unfinished = ~graduating & ~expelled & (enrolled >= cfg.max_years)
+        for i in np.flatnonzero(unfinished):
+            self._record_exit(i, "unfinished")
+            self.event("unfinished", student=s.names[i], student_id=int(s.id[i]), dept=DEPARTMENTS[s.major[i]],
+                       credits=int(s.major_credits[i]), years=int(enrolled[i]))
         masters = graduating & (km >= cfg.master_threshold)
         self.c_graduates += np.bincount(s.major[graduating], minlength=N_DEPTS)
         self.c_masters += np.bincount(s.major[masters], minlength=N_DEPTS)
@@ -493,6 +533,8 @@ class Academy:
                 "skill": round(float(km[i]), 1), "fame": float(s.fame[i]),
                 "discoveries": int(s.discoveries[i]), "mentor": int(s.mentor[i]),
                 "legacy": bool(self.people.legacy[s.id[i]]),
+                "years_enrolled": int(self.year - s.admitted[i] + 1),
+                "electives_taken": int(s.elective_credits[i]),
                 "career": None, "became_teacher": False,
             }
             grads.append(g)
@@ -533,7 +575,7 @@ class Academy:
         self._record_year(km)
 
         s.year = np.where(failed, s.year, s.year + 1)
-        self._keep(~(expelled | graduating))
+        self._keep(~(expelled | graduating | unfinished))
 
     def _familiarity_and_stigma(self) -> None:
         """How well outsiders know each magic (a friend in it, or taking it as an elective); in
@@ -544,7 +586,7 @@ class Academy:
             return
         onehot = np.zeros((n, N_DEPTS), bool)
         onehot[np.arange(n), s.major] = True
-        knows = s.elective[:, None] == np.arange(N_DEPTS)[None, :]
+        knows = (self.H > 0) if self.H.shape == (n, N_DEPTS) else np.zeros((n, N_DEPTS), bool)
         if cfg.enable_social and n > 1:
             knows |= ((self.F > 0).astype(float) @ onehot.astype(float)) > 0
         outsiders = ~onehot
@@ -672,6 +714,7 @@ class Academy:
             ri = self.R.argmax(axis=1)
             S[:, 10] = np.where(self.R[rows, ri] > 0, s.id[ri], -1)
         S[:, 11] = s.discoveries
+        S[:, 12], S[:, 13] = s.major_credits, s.elective_credits
         # magic stats per student: skill in each of the 8 magics, then affinity for each (0–100 bytes)
         M = np.empty((n, 2 * N_DEPTS), dtype=np.uint8)
         M[:, :N_DEPTS] = np.clip(np.round(s.skill), 0, 100)

@@ -20,13 +20,12 @@ def _sym_uniform(rng: np.random.Generator, n: int) -> np.ndarray:
     return u
 
 
-def contact(ac: "Academy") -> np.ndarray:
+def contact(ac: "Academy", H: np.ndarray) -> np.ndarray:
     """How much each pair of students sees each other this term (0–1)."""
     cfg, s = ac.cfg, ac.students
     same_major = s.major[:, None] == s.major[None, :]
-    el = s.elective
-    shared = ((el[:, None] == s.major[None, :]) | (s.major[:, None] == el[None, :])
-              | ((el[:, None] == el[None, :]) & (el[:, None] >= 0)))
+    studies = (H > 0).astype(float)
+    shared = ((studies @ studies.T) > 0) & ~same_major      # in a class together (an elective)
     same_year = s.year[:, None] == s.year[None, :]
     c = (cfg.contact_base + cfg.contact_major * same_major + cfg.contact_elective * shared
          + cfg.contact_year * same_year)
@@ -35,13 +34,13 @@ def contact(ac: "Academy") -> np.ndarray:
     return c
 
 
-def update(ac: "Academy") -> None:
+def update(ac: "Academy", H: np.ndarray) -> None:
     cfg, s, rng = ac.cfg, ac.students, ac.rng
     n = len(s)
     if n < 2:
         return
     F, R = ac.F, ac.R
-    C = contact(ac)
+    C = contact(ac, H)
     eye = np.eye(n, dtype=bool)
 
     # --- friendships: form, strengthen with contact, fade without it

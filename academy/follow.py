@@ -326,6 +326,8 @@ def _personal(e: dict, role: str, pid: int) -> str | None:
         return "Quietly bribed an examiner to pass (never discovered)."
     if t == "expelled":
         return "Expelled after failing twice."
+    if t == "unfinished":
+        return f"Left after {e['years']} years without finishing ({e['credits']} of the major subjects needed)."
     if t == "dropout":
         return f"Dropped out under stress (wealth {e['wealth']:.0%})."
     if t == "graduate_master":

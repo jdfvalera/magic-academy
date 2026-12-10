@@ -52,18 +52,22 @@ A run writes `runs/single/<name>/`:
 
 ## How a year works
 
-A tick is a week; a term is 15 weeks; a year is 2 terms; students study for 4 years.
+A tick is a week; a term is 15 weeks; a year is 2 terms. A degree is **16 major subjects** — 2 a
+term, so normally 4 years — plus **up to 8 electives** (at most 1 a term). Switching majors or failing
+a year means staying longer; anyone still short after 6 years leaves without finishing.
 
 1. **The world** — world events begin or end; job demand shifts.
 2. **Families** — people age and may die; alumni build careers, drift in affinity, marry and have
    children; children turning 16 decide whether to apply.
 3. **Admissions** — 50 seats. Outsiders and children of alumni compete; each newcomer picks a major.
-4. **Two terms**, each: mentors take protégés → students pick electives → friendships and rivalries
-   form and fade → learning → spell discoveries (some are counter-spells) and accidents → affinities
+4. **Two terms**, each: mentors take protégés → students take 2 major subjects and maybe 1 elective
+   (time split evenly between them) → friendships and rivalries form and fade → learning → subjects
+   count toward the degree → spell discoveries (some are counter-spells) and accidents → affinities
    shift → stress, dropouts → major switches.
-5. **End of year** — exams (graded on a curve; bribery and cheating happen) → the
-   **Interdepartmental Tournament** → graduation and careers → teachers retire, die or are hired →
-   prestige and stigma update → the year is recorded.
+5. **End of year** — exams (graded on a curve; failing means that year's major subjects must be
+   retaken; bribery and cheating happen) → the **Interdepartmental Tournament** → graduation (16 major
+   subjects passed) and careers → teachers retire, die or are hired → prestige and stigma update → the
+   year is recorded.
 
 ---
 
@@ -100,8 +104,9 @@ different roles over a lifetime: child → student → alumnus (and maybe teache
 |---|---|---|
 | **Mana** | 0–100. Outsiders: normal(50, 15), at least 30 to be admitted. Children: half their parents' average, half a fresh draw, plus noise | Raw magical power. **Caps skill** (skill can never pass mana); boosts dueling, discoveries and accident risk |
 | **Affinity** (one bar per magic) | 0–100. A base level (~35) plus 1–2 favorite magics (+~30), some spilling to cousin magics. Children inherit half from their parents' affinity at conception, half fresh | How drawn they are to each magic. **Top affinity = major** (near-ties settled by prestige, friends, family). Shifts every term (success, friends, teachers, prestige, stigma, big events); a strong enough lead in another magic for a full term makes them **switch** |
-| **Skill** (one per magic) | 0 to mana, earned | What they've actually learned through classes, electives, tutoring, mentors and rivals. Decides exams, mastery (≥ 65 at graduation), tournament selection, discoveries |
-| **Studiousness** | 0–1, Beta(2, 2) | Learning speed, chance of taking an elective, chance of discovering spells; becomes teaching ability if hired |
+| **Skill** (one per magic) | 0 to mana, earned | What they've actually learned through their major subjects, electives, tutoring, mentors and rivals. Decides exams, mastery (≥ 65 at graduation), tournament selection, discoveries |
+| **Subjects passed** | major subjects (16 to graduate) and electives (at most 8) | 2 major subjects a term, plus an elective in about as many terms as their studiousness (a 0.7-studious student takes one ~70% of terms). The elective is picked by weighted chance from their favorites (affinity, friends there, charismatic teachers, cost), so they explore. If they switch majors, only electives already taken in the new magic count toward it |
+| **Studiousness** | 0–1, Beta(2, 2) | Learning speed, chance of taking an elective each term, chance of discovering spells; becomes teaching ability if hired |
 | **Sociability** | 0–1, Beta(2, 2) | How many friends they make and how much friends sway their affinity and electives; becomes charisma if hired |
 | **Family wealth** | 0–1, skewed toward poor, Beta(2, 5). Children inherit their parents' with drift | Over 0.6 buys **private tutoring**; poor students struggle with **material costs** and **drop out** more; rich families push toward prestigious magics, poor families toward magics with job demand; friends tend to share wealth |
 | **Scholarship** | 3 per year, to the highest-mana poor applicants (wealth ≤ 0.3) | Waives material costs and money stress; much lower dropout risk |
@@ -148,7 +153,7 @@ Each system can be switched off (`enable_* = false`) so you can see what it chan
 
 | | Layer | Key rules |
 |---|---|---|
-| v0 | **core** | Admissions, major choice, weekly learning (skill closes the gap to mana; **crowding** lowers teaching quality when a department has too many students per teacher), one elective per term, affinity dynamics, switching, exams on a curve, graduation, **prestige** (memory of masters, titles, discoveries, famous alumni) |
+| v0 | **core** | Admissions, major choice, weekly learning (skill closes the gap to mana; **crowding** lowers teaching quality when a department has too many students per teacher), **2 major subjects + up to 1 elective a term**, affinity dynamics, switching (costs time), exams on a curve, graduation after 16 major subjects, **prestige** (memory of masters, titles, discoveries, famous alumni) |
 | v1 | `enable_social` | Friendships form from contact (same major, shared classes, same year, friends of friends, similar wealth) and fade without it; **rivalries** between close classmates; friends pull affinity and electives |
 | v2 | `enable_teachers` | Teaching ability and charisma; **mentorship**; the most renowned teacher is **head**; hiring top graduates (heads favor their own line); slots grow with enrollment; empty departments can hire a **wandering master** |
 | v3 | `enable_wealth` | Tutoring, material costs, scholarships, family pressure (rich → prestige, poor → job demand), money stress, **dropout** |
@@ -320,18 +325,18 @@ number of departments, 8 = perfectly even, 1 = a single department). Re-run any 
 
 | Question | What happened |
 |---|---|
-| **What each layer does** | Diversity 7.5 (core) → 7.5 (social) → 7.4 (teachers) → 7.2 (wealth) → **6.5 (tournament)** → 6.3 (world) → 5.6 (incidents) → **4.4 (families)**. The largest department grows from 19% to 50% of students; the lead changes hands 57 → 10 times per run. The tournament and families are the biggest steps toward dominance |
-| **What keeps the academy plural** | **Job-market saturation.** Without it, one magic takes ~75% of students and the lead almost never changes; world events alone don't prevent this (more frequent events even lower diversity slightly). **Crowding** also holds prestige in check: with no crowding penalty even mild prestige gives an 80% monopoly |
-| **Loyalty** | Easier switching means *more* diversity (switch margin 5 → diversity 5.9; margin 30 → 2.9): students escape departments that prestige lured them into |
-| **Wealth vs talent** | **Talent wins.** Mana predicts mastery strongly (correlation ~0.6); wealth barely (~0). Rich and poor master at similar rates (~11%); 10 scholarships a year even give poor students an edge (13.5% vs 11%) |
-| **Teachers** | Very charismatic teachers concentrate students (diversity 4.5 → 4.0); heads who favor their own line build bigger dynasties (15 → 26 teachers) |
-| **Stigma origins** | Emergent stigma reaches the same overall level as preset (0.21 vs 0.19), but *who* becomes the outcast varies by history. Harm alone spreads it thinly; strangeness and class prejudice alone barely create any; together they land on risky, expensive magics — Conjuration (0.42), Evocation and Necromancy (0.35) — whose costly materials keep outsiders away |
-| **Necromancy's stigma** | In the full academy Necromancy stays small (2–3%) whatever its stigma — cost, risk and accidents keep it down anyway |
-| **Counter-spells** | They **don't help underdogs**: discoveries come mostly from big, skilled departments, so the dominant magic erases its own weaknesses (top department's titles ~50 → ~65 of 150) |
-| **Hereditary magic** | Children follow a parent's magic **34%** of the time from family pressure alone, **57%** with strongly inherited affinity (12.5% would be chance). Inherited affinity is what lowers diversity |
-| **Old families** | The branching number stays below 1 (outsiders persist, legacy share 25–67%) unless a big legacy bonus *and* every child applying push it to **1.5** — then the academy closes: 100% legacy, diversity 2.3, and with the "famous parent's surname" rule **~29 founding houses survive 300 years**, the largest with ~170 members |
+| **What each layer does** | Diversity 7.6 (core) → 7.5 (social) → 7.4 (teachers) → 7.4 (wealth) → **6.9 (tournament)** → 6.6 (world) → 6.2 (incidents) → **5.1 (families)**. The largest department grows from 18% to 44% of students; the lead changes hands 54 → 13 times per run. The tournament and families are the biggest steps toward dominance |
+| **Courses & time to degree** | ~83% graduate in 4 years (90% with only the core layer); the rest take 5–6 years, mostly **switchers, who average ~5.9 years** against ~4.05 for everyone else. Graduates take ~4 of their 8 possible electives. Exploring electives and costly switching made the academy *more* plural (full-academy diversity 4.4 → 5.1 when these rules arrived) |
+| **What keeps the academy plural** | **Job-market saturation.** Without it, one magic takes 61–68% of students and the lead rarely changes; world events alone don't prevent this (more frequent events even lower diversity slightly). **Crowding** also holds prestige in check: with no crowding penalty, prestige gives one department 65–70% |
+| **Loyalty** | Easier switching means *more* diversity (switch margin 5 → diversity 6.6–6.9; margin 30 → 3.0–3.5) — but also longer degrees (4.5 vs 4.1 years) and many more students leaving unfinished (~200–340 vs ~20–40 per run) |
+| **Wealth vs talent** | **Talent wins.** Mana predicts mastery strongly (correlation ~0.61); wealth barely (~0–0.04). Without scholarships the rich master slightly more often (13% vs 10%); with 10 scholarships a year poor students pull ahead (13.4% vs 11.8%) |
+| **Teachers** | Heads who favor their own line build bigger dynasties (14 → 20–22 teachers); very charismatic teachers plus favoritism concentrate students a little (diversity 5.3 → 4.8) |
+| **Stigma origins** | Emergent stigma reaches about the preset's overall level (0.16 vs 0.19), but *who* becomes the outcast varies by history — usually risky, expensive magics (Necromancy 0.29, Conjuration 0.23, Evocation 0.20 on average). Harm alone spreads it thinly; strangeness and class prejudice alone barely create any |
+| **Necromancy's stigma** | Halves its share (5.2% with no stigma → 2.3–2.7% at 0.8–1.2) |
+| **Counter-spells** | They **don't help underdogs**: discoveries come mostly from big, skilled departments, so the dominant magic erases its own weaknesses (top department's titles ~35 → ~50 of 150 with Necromancy stigmatized; ~45 → ~51 without) |
+| **Hereditary magic** | Children follow a parent's magic **31%** of the time from family pressure alone, **58%** with strongly inherited affinity (12.5% would be chance). Inherited affinity is what lowers diversity (6.1 → 4.6) |
+| **Old families** | The branching number stays below 1 (outsiders persist, legacy share 25–65%) unless a big legacy bonus *and* every child applying push it to **1.5** — then the academy closes: 100% legacy, diversity ~3, and with the "famous parent's surname" rule **~30 founding houses survive 300 years**, the largest with ~180 members |
 | **Founding families** | By default **none** of the 200 founding families still sends students after 150 years, or after 1000 |
-
 ---
 
 ## Outcome metrics
@@ -341,7 +346,8 @@ Per run, in `summary.csv` (and `summary.json`):
 - **Flourishing:** `effective_depts_mean` (diversity), `max_share_mean`, `max_share_peak`,
   `leader_changes`, `distinct_leaders`, `years_with_dominant`, `extinctions`, `revivals`,
   `final_leader`, `share_<Magic>` (last 20 years)
-- **Students:** `switches`, `masters`, `prodigies`, `dropouts`, `expelled`
+- **Students:** `switches`, `masters`, `prodigies`, `dropouts`, `expelled`, `unfinished`,
+  `graduated_on_time` (share in ≤ 4 years), `mean_years_to_graduate`, `electives_per_graduate`
 - **Incidents & world:** `discoveries`, `hybrid_discoveries`, `serious_accidents`, `scandals`,
   `world_events`, `famous_alumni`
 - **Tournament:** `tournament_top_dept`, `tournament_top_titles`, `counter_spells`,
@@ -444,8 +450,12 @@ Every setting with its default, generated from [`academy/config.py`](academy/con
 | Setting | Default | What it does |
 |---|---|---|
 | `base_learning_rate` | 0.035 | weekly share of the gap to mana closed by a full-time student at quality 1 |
-| `major_hours` | 0.8 | share of weekly time spent on the major when taking an elective |
-| `elective_hours` | 0.2 | share of weekly time spent on the elective |
+| `major_courses_per_term` | 2 | major subjects taken each term (time is split evenly between subjects) |
+| `max_electives_per_term` | 1 | elective subjects allowed per term |
+| `major_credits_to_graduate` | 16 | major subjects to pass to graduate (2 a term × 8 terms) |
+| `max_elective_credits` | 8 | electives allowed over a whole degree |
+| `max_years` | 6 | students still short of major subjects after this many years leave unfinished |
+| `elective_temperature` | 8 | how adventurous elective picks are, in score points (0 = always the top choice) |
 | `elective_friend_pull` | 20 | points toward friends' departments when picking electives |
 | `faculty_per_dept` | 3 | starting faculty (fixed forever if teachers are off) |
 | `teaching_ability` | 0.6 | used when teachers are off |
