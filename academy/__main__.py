@@ -6,6 +6,7 @@
     python -m academy view [runs/single/<run>] [--person NAME|ID] [--from Y --to Y]
     python -m academy follow NAME|ID [--run DIR] [--heir child|protege] [--generations N]
     python -m academy notable [--run DIR]
+    python -m academy settings [--update-readme]
 """
 
 from __future__ import annotations
@@ -134,6 +135,16 @@ def cmd_follow(args) -> None:
             webbrowser.open(html.resolve().as_uri())
 
 
+def cmd_settings(args) -> None:
+    from .settings_doc import settings_markdown, update_readme
+
+    if args.update_readme:
+        changed = update_readme("README.md")
+        print("README.md settings reference " + ("updated." if changed else "already up to date."))
+    else:
+        print(settings_markdown())
+
+
 def cmd_notable(args) -> None:
     from .follow import notable
 
@@ -205,6 +216,10 @@ def main() -> None:
     nb.add_argument("--run", help="run folder (default: most recent run)")
     nb.add_argument("--limit", type=int, default=10)
     nb.set_defaults(func=cmd_notable)
+
+    st = sub.add_parser("settings", help="print every setting with its default and meaning (Markdown)")
+    st.add_argument("--update-readme", action="store_true", help="refresh the reference in README.md")
+    st.set_defaults(func=cmd_settings)
 
     args = p.parse_args()
     args.func(args)
