@@ -434,13 +434,18 @@ Family wealth drifts with career success too.
 - A child of alumni is a prodigy with `child_prodigy_rate`.
 
 ### Admissions with families
-- At 16, children with mana ≥ `min_mana` apply with `child_apply_prob` (prodigies always apply).
+- At 16, children with mana ≥ `min_mana` apply with a chance that starts at `child_apply_prob`
+  and rises by `tradition_parent` per parent who attended and `tradition_grandparent` per
+  grandparent who attended, capped at `max_apply_prob` (prodigies always apply).
 - `students_per_year` stays the cap. Legacy applicants compete with `outsider_applicants` on an
   entrance score = `entrance_mana_weight` × mana + `legacy_bonus` (legacy only) + noise.
   Prodigies are always admitted; the outsider prodigy rate is scaled so `prodigy_rate` stays the
   share of admitted outsiders who are prodigies.
-- Children who don't get in (or don't apply) are **leaves** of the family tree. With
-  `skip_generation`, a non-admitted child of alumni may still have children who apply (one skip only).
+- Children who don't get in (or don't apply) live on outside the academy and receive a lifespan.
+  With `skip_generation` (on by default), a non-admitted child of alumni may still have children
+  who apply (one skip only), and only while that parent is still alive.
+- Students who leave without graduating (expelled, dropout, unfinished) are not followed as adults,
+  but they still receive a lifespan.
 - **The key number** is the branching number: expected *admitted* children per alumnus
   (`admitted_children_per_alumnus`). Below 1, outsiders persist; above 1, old families take over.
 

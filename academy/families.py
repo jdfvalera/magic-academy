@@ -2,8 +2,9 @@
 
 Everyone ages and dies (Gompertz mortality). Graduates join the alumni pool, where they build
 careers, drift in affinity, marry, and have children. Children are tracked from birth; at
-`entry_age` they may apply to the academy as legacy applicants. Children who don't get in are
-leaves of the family tree (unless `skip_generation`).
+`entry_age` they may apply to the academy as legacy applicants. The chance of applying rises with
+family tradition. Children who don't get in live on outside the academy (and, with
+`skip_generation`, may still have children who apply).
 
 All per-person work is vectorized over small tables; only marriages and births loop.
 """
@@ -69,6 +70,21 @@ def death_prob(cfg, ages: np.ndarray) -> np.ndarray:
     ages = np.maximum(ages, 0).astype(float)
     cum = lambda x: a / b * (np.exp(b * x) - 1)  # noqa: E731
     return 1 - np.exp(-(cum(ages + 1) - cum(ages)))
+
+
+def lifetime_death_year(ac: "Academy", births: np.ndarray) -> np.ndarray:
+    """Death years for people who leave the story alive (not followed as adults), drawn from the same
+    mortality as everyone else given they're alive now. −1 if they outlive the run."""
+    cfg, rng = ac.cfg, ac.rng
+    births = np.asarray(births)
+    b = np.log(2) / cfg.mortality_doubling
+    a = np.log(2) * b / (np.exp(b * cfg.median_lifespan) - 1)
+    age_now = np.maximum(ac.year - births, 0)
+    hazard_so_far = a / b * (np.exp(b * age_now) - 1)
+    total = hazard_so_far - np.log(rng.random(len(births)))
+    age = np.log1p(b * total / a) / b
+    death = births + np.maximum(np.floor(age).astype(int), age_now)
+    return np.where(death <= cfg.years, death, -1)
 
 
 def _notable(ac: "Academy", pid: int) -> bool:
@@ -302,7 +318,20 @@ def coming_of_age(ac: "Academy") -> Table:
     R = C.select(ready)
     ac.children = C.select(~ready)
     eligible = R.mana >= cfg.min_mana
-    apply = eligible & ((rng.random(len(R)) < cfg.child_apply_prob) | R.prodigy)
+    # family tradition: the more of your family attended, the likelier you are to apply
+    p = ac.people
+    attended = lambda ids: np.where(ids >= 0, p.admitted[np.maximum(ids, 0)] >= 0, False)  # noqa: E731
+    par1, par2 = p.parent1[R.pid], p.parent2[R.pid]
+    n_par = attended(par1).astype(int) + attended(par2).astype(int)
+    n_gp = np.zeros(len(R), int)
+    for par in (par1, par2):
+        safe = np.maximum(par, 0)
+        for col in ("parent1", "parent2"):
+            gp = np.where(par >= 0, getattr(p, col)[safe], -1)
+            n_gp += attended(gp)
+    chance = np.minimum(cfg.child_apply_prob + cfg.tradition_parent * n_par + cfg.tradition_grandparent * n_gp,
+                        cfg.max_apply_prob)
+    apply = eligible & ((rng.random(len(R)) < chance) | R.prodigy)
     reject(ac, R.select(~apply))
     return R.select(apply)
 
@@ -311,13 +340,19 @@ def reject(ac: "Academy", R: Table) -> None:
     """Children who won't attend become leaves of the tree — or, with skip_generation,
     may still have children of their own who apply."""
     cfg, rng = ac.cfg, ac.rng
-    if not cfg.skip_generation or len(R) == 0:
+    if len(R) == 0:
+        return
+    death = lifetime_death_year(ac, R.birth)     # they live on outside the academy
+    ac.people.set(R.pid, death=death)
+    if not cfg.skip_generation:
         return
     for x in np.flatnonzero(R.legacy):
         n_kids = min(int(rng.poisson(cfg.birth_rate * (cfg.fertile_age_max - 25))), cfg.max_children)
         pid = int(R.pid[x])
         for _ in range(n_kids):
             when = ac.year + int(rng.integers(25 - cfg.entry_age, cfg.fertile_age_max - cfg.entry_age + 1))
+            if 0 <= death[x] <= when:
+                continue   # no children after death
             ac.pending_births.setdefault(when, []).append(dict(
                 parent=pid, mana=float(R.mana[x]), aff=R.aff[x].copy(), wealth=float(R.wealth[x]),
                 fam=R.fam[x].copy(), gen=int(ac.people.generation[pid]) + 1, surname=ac.people.surname[pid],

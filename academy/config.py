@@ -253,13 +253,16 @@ class Config:
     affinity_heritability: float = 0.5     # child baseline = h × parents (at conception) + (1 − h) × fresh draw
     wealth_inheritance_noise: float = 0.08  # drift between parents' and child's family wealth
     surname_rule: str = "random"           # random | famous (the more famous parent's surname)
-    child_apply_prob: float = 0.4          # share of eligible children who apply to the academy
+    child_apply_prob: float = 0.4          # base chance an eligible child of the family applies to the academy
+    tradition_parent: float = 0.15         # family tradition: + apply chance per parent who attended the academy
+    tradition_grandparent: float = 0.05    # … and per grandparent who attended
+    max_apply_prob: float = 0.95           # cap on the apply chance
     legacy_bonus: float = 5.0              # entrance-score points for children of alumni
     outsider_applicants: int = 100         # outsiders applying each year (mana ≥ min_mana)
     entrance_mana_weight: float = 0.3      # entrance score = weight × mana + legacy bonus + noise
     entrance_noise: float = 8.0  # luck in the entrance score
     w_family_magic: float = 8.0            # major-choice points toward each alumni parent's magic
-    skip_generation: bool = False          # non-admitted children of alumni may still have children who apply
+    skip_generation: bool = True           # non-admitted children of alumni may still have children who apply
     adult_career_drift: float = 4.0        # yearly affinity points per unit of (career success / average − 1)
     adult_prestige_drift: float = 0.02  # yearly adult affinity points per prestige point above the mean
     adult_stigma_drift: float = 1.0  # yearly adult affinity points lost at stigma 1

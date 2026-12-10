@@ -143,7 +143,7 @@ different roles over a lifetime: child → student → alumnus (and maybe teache
 | **Mana, affinity, wealth** | Inherited as above, mixed with fresh randomness so diversity never fully collapses |
 | **Surname and house** | From a random parent (or the more famous one, `surname_rule = "famous"`). Each family line keeps a unique house id; repeated names within a house get "II", "III" |
 | **Family magic** | Their alumni parents' majors: +8 toward each at major choice |
-| **Applying** | At 16, 40% of children with enough mana apply (prodigies always). They compete with outsiders for the 50 seats (+5 entrance bonus); those who don't get in become leaves of the family tree |
+| **Applying** | At 16, children with enough mana apply with a chance that starts at 40% and rises with **family tradition**: +15 points per parent who attended, +5 per grandparent who attended, capped at 95% (prodigies always apply). They compete with outsiders for the 50 seats (+5 entrance bonus for children of alumni). Those who don't get in live on outside the academy; a child of alumni who stays out may still have children who apply |
 
 ---
 
@@ -231,8 +231,14 @@ Set `counter_spell_prob = 0` for fixed matchups.
 - **Legacy admissions:** alumni children compete with outsiders on an entrance score
   (`entrance_mana_weight` × mana + `legacy_bonus` + luck). The key number is the **branching number**
   — admitted children per alumnus: below 1, outsiders persist; above 1, old families take over.
+- **Family tradition:** a child's chance of applying starts at `child_apply_prob` (0.4) and rises by
+  `tradition_parent` (0.15) for each parent who attended and `tradition_grandparent` (0.05) for each
+  grandparent who attended, up to `max_apply_prob` (0.95). Established houses keep sending students;
+  newer families apply less often.
 - **Houses:** each family line has a unique house id (surnames can repeat, houses can't).
-  `skip_generation = true` lets a child of alumni who didn't get in still have children who apply.
+  `skip_generation` is on by default: a child of alumni who didn't get in may still have children
+  who apply. People who never attend, and students who leave without graduating, still receive a
+  lifespan, so they do not stay "alive" for centuries.
 - **Long runs:** spell pools slowly regrow; everything goes to SQLite; the chronicle switches to one
   entry per decade over 150 years. A 1000-year run: ~12 s to simulate, ~20 s with all outputs,
   ~117,000 people, ~480 MB peak memory.
@@ -340,18 +346,19 @@ number of departments, 8 = perfectly even, 1 = a single department). Re-run any 
 
 | Question | What happened |
 |---|---|
-| **What each layer does** | Diversity 7.6 (core) → 7.5 (social) → 7.4 (teachers) → 7.4 (wealth) → **6.9 (tournament)** → 6.6 (world) → 6.2 (incidents) → **5.1 (families)**. The largest department grows from 18% to 44% of students; the lead changes hands 54 → 13 times per run. The tournament and families are the biggest steps toward dominance |
-| **Courses & time to degree** | ~83% graduate in 4 years (90% with only the core layer); the rest take 5–6 years, mostly **switchers, who average ~5.9 years** against ~4.05 for everyone else. Graduates take ~4 of their 8 possible electives. Exploring electives and costly switching made the academy *more* plural (full-academy diversity 4.4 → 5.1 when these rules arrived) |
-| **What keeps the academy plural** | **Job-market saturation.** Without it, one magic takes 61–68% of students and the lead rarely changes; world events alone don't prevent this (more frequent events even lower diversity slightly). **Crowding** also holds prestige in check: with no crowding penalty, prestige gives one department 65–70% |
-| **Loyalty** | Easier switching means *more* diversity (switch margin 5 → diversity 6.6–6.9; margin 30 → 3.0–3.5) — but also longer degrees (4.5 vs 4.1 years) and many more students leaving unfinished (~200–340 vs ~20–40 per run) |
-| **Wealth vs talent** | **Talent wins.** Mana predicts mastery strongly (correlation ~0.61); wealth barely (~0–0.04). Without scholarships the rich master slightly more often (13% vs 10%); with 10 scholarships a year poor students pull ahead (13.4% vs 11.8%) |
-| **Teachers** | Heads who favor their own line build bigger dynasties (14 → 20–22 teachers); very charismatic teachers plus favoritism concentrate students a little (diversity 5.3 → 4.8) |
-| **Stigma origins** | Emergent stigma reaches about the preset's overall level (0.16 vs 0.19), but *who* becomes the outcast varies by history — usually risky, expensive magics (Necromancy 0.29, Conjuration 0.23, Evocation 0.20 on average). Harm alone spreads it thinly; strangeness and class prejudice alone barely create any |
-| **Necromancy's stigma** | Halves its share (5.2% with no stigma → 2.3–2.7% at 0.8–1.2) |
-| **Counter-spells** | They **don't help underdogs**: discoveries come mostly from big, skilled departments, so the dominant magic erases its own weaknesses (top department's titles ~35 → ~50 of 150 with Necromancy stigmatized; ~45 → ~51 without) |
-| **Hereditary magic** | Children follow a parent's magic **31%** of the time from family pressure alone, **58%** with strongly inherited affinity (12.5% would be chance). Inherited affinity is what lowers diversity (6.1 → 4.6) |
-| **Old families** | The branching number stays below 1 (outsiders persist, legacy share 25–65%) unless a big legacy bonus *and* every child applying push it to **1.5** — then the academy closes: 100% legacy, diversity ~3, and with the "famous parent's surname" rule **~30 founding houses survive 300 years**, the largest with ~180 members |
-| **Founding families** | By default **none** of the 200 founding families still sends students after 150 years, or after 1000 |
+| **What each layer does** | Diversity 7.6 (core) → 7.5 (social) → 7.4 (teachers) → 7.3 (wealth) → **6.9 (tournament)** → 6.5 (world) → 6.3 (incidents) → **4.1 (families)**. The largest department grows from 18% to 55% of students; the lead changes hands 54 → 6 times per run. Families are the biggest step toward dominance: old houses keep their magic in the family |
+| **Courses & time to degree** | ~83% graduate in 4 years (90% with only the core layer); the rest take 5–6 years, mostly **switchers, who average ~5.9 years** against ~4.05 for everyone else. Graduates take ~4 of their 8 possible electives |
+| **What keeps the academy plural** | **Job-market saturation.** Without it, one magic takes 69–76% of students and the lead rarely changes; world events alone don't prevent this (more frequent events lower diversity, 3.3 → 2.7). **Crowding** also holds prestige in check: with no crowding penalty, prestige gives one department 75–78% |
+| **Loyalty** | Easier switching means *more* diversity (switch margin 5 → diversity 6.2–6.5; margin 30 → 2.3–2.7) — but also longer degrees (4.5 vs 4.1 years) and many more students leaving unfinished (~190–360 vs ~12–45 per run) |
+| **Wealth vs talent** | **Talent wins.** Mana predicts mastery strongly (correlation ~0.60); wealth barely (~0–0.04). Without scholarships the rich master more often (12% vs 10%); with 10 scholarships a year poor students pull slightly ahead (12.6% vs 12.0%) |
+| **Teachers** | At ordinary charisma, heads who favor their own line build larger dynasties (19 → 27 teachers). Very charismatic teachers plus favoritism concentrate students a little (diversity 4.3 → 4.0) |
+| **Stigma origins** | Emergent stigma reaches about the preset's overall level (0.14 vs 0.17), but *who* becomes the outcast varies by history — often risky magics (Necromancy 0.22, Evocation 0.20, Conjuration 0.17 on average). Harm alone concentrates stigma more; strangeness and class prejudice alone create less |
+| **Necromancy's stigma** | Lowers its share (3.3% with no stigma → 2.5% at 0.8, and 1.5% at 1.2) |
+| **Counter-spells** | They **don't help underdogs**: discoveries come mostly from big, skilled departments, so the dominant magic erases its own weaknesses (top department's titles ~52 → ~63 of 150 with Necromancy stigmatized; ~46 → ~65 without) |
+| **Hereditary magic** | Children follow a parent's magic **35%** of the time from family pressure alone, **59%** with inherited affinity at the default strength, and **65%** when inheritance is strong (12.5% would be chance). Inherited affinity is what lowers diversity (6.0 → 4.1 at the default apply rate) |
+| **Old families** | The branching number stays below 1 (outsiders persist, legacy share about 38–45%) unless a big legacy bonus pushes it to **1.5** — then the academy closes: nearly 100% legacy, diversity ~2.4–3.0, and with the "famous parent's surname" rule **~32 founding houses survive 300 years**, the largest with ~185 members |
+| **Founding families** | By default about **8 of the 200** founding families still send students after 150 years. After 1000 years, none of them do |
+| **Family lines** | With skipped generations and family tradition, **40%** of first-generation lines still have a student at the academy after 50 years and **19%** after 150 (15% and 1.6% under the earlier rules). Legacy students are about 39% of later admissions, so outsiders still matter. The cost is a less plural academy: inherited majors let a few houses entrench their departments |
 ---
 
 ## Outcome metrics
@@ -653,13 +660,16 @@ Every setting with its default, generated from [`academy/config.py`](academy/con
 | `affinity_heritability` | 0.5 | child baseline = h × parents (at conception) + (1 − h) × fresh draw |
 | `wealth_inheritance_noise` | 0.08 | drift between parents' and child's family wealth |
 | `surname_rule` | "random" | random / famous (the more famous parent's surname) |
-| `child_apply_prob` | 0.4 | share of eligible children who apply to the academy |
+| `child_apply_prob` | 0.4 | base chance an eligible child of the family applies to the academy |
+| `tradition_parent` | 0.15 | family tradition: + apply chance per parent who attended the academy |
+| `tradition_grandparent` | 0.05 | … and per grandparent who attended |
+| `max_apply_prob` | 0.95 | cap on the apply chance |
 | `legacy_bonus` | 5 | entrance-score points for children of alumni |
 | `outsider_applicants` | 100 | outsiders applying each year (mana ≥ min_mana) |
 | `entrance_mana_weight` | 0.3 | entrance score = weight × mana + legacy bonus + noise |
 | `entrance_noise` | 8 | luck in the entrance score |
 | `w_family_magic` | 8 | major-choice points toward each alumni parent's magic |
-| `skip_generation` | false | non-admitted children of alumni may still have children who apply |
+| `skip_generation` | true | non-admitted children of alumni may still have children who apply |
 | `adult_career_drift` | 4 | yearly affinity points per unit of (career success / average − 1) |
 | `adult_prestige_drift` | 0.02 | yearly adult affinity points per prestige point above the mean |
 | `adult_stigma_drift` | 1 | yearly adult affinity points lost at stigma 1 |

@@ -214,9 +214,9 @@ class Academy:
                         + rng.normal(0, cfg.entrance_noise, len(pool["mana"])) + 1000 * pool["prodigy"])
             order = np.argsort(-entrance)
             take, rejected = order[:n], order[n:]
-            if legacy is not None and len(legacy):
-                rej_legacy = rejected[pool["legacy"][rejected]] - len(out["mana"])
-                families.reject(self, legacy.select(rej_legacy))
+            if legacy is not None and len(legacy):   # every turned-down family applicant (children and
+                n_out = len(out["mana"])              # grandchildren of alumni) lives on outside the academy
+                families.reject(self, legacy.select(rejected[rejected >= n_out] - n_out))
             app = {k: v[take] for k, v in pool.items()}
         else:
             app = self._outsiders(n)
@@ -416,9 +416,13 @@ class Academy:
 
     def _record_exit(self, i: int, reason: str) -> None:
         s = self.students
-        self.people.set(int(s.id[i]), left=self.year, left_reason=LEFT[reason], major=int(s.major[i]),
+        pid = int(s.id[i])
+        self.people.set(pid, left=self.year, left_reason=LEFT[reason], major=int(s.major[i]),
                         skill=float(s.skill[i, s.major[i]]), fame=float(s.fame[i]),
                         discoveries=int(s.discoveries[i]))
+        if self.cfg.enable_families and reason in ("expelled", "dropout", "unfinished"):
+            # not followed as adults, but they still live out a lifespan
+            self.people.set(pid, death=int(families.lifetime_death_year(self, np.array([self.people.birth[pid]]))[0]))
 
     def _check_switching(self) -> None:
         cfg, s = self.cfg, self.students
