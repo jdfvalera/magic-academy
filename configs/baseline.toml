@@ -1,0 +1,27 @@
+# Baseline settings. Anything not listed uses the default in academy/config.py.
+# Copy this file to make your own scenario, then:  python -m academy run configs/<file>.toml
+
+seed = 0
+years = 150
+students_per_year = 50
+prodigy_rate = 0.01
+
+# How much a department's reputation sways newcomers' choice of major.
+w_prestige = 0.5
+# How much stigma (0–1) puts newcomers off a department, in affinity points.
+w_stigma = 20.0
+
+# Crowding: teaching quality drops when a department has more than
+# `ideal_load` student-hours per teacher.
+ideal_load = 8.0
+crowding_strength = 1.0
+
+# Switching: another magic must beat your major's affinity by this much,
+# for a whole term, before you switch.
+switch_margin = 15.0
+
+[stigma]
+Necromancy = 0.8
+Enchantment = 0.4
+Divination = 0.15
+Illusion = 0.15

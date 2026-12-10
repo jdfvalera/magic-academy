@@ -1,0 +1,14 @@
+# How much do teachers shape what flourishes? Charismatic teachers pull students toward
+# their magic (eta_teacher); heads favoring their own lineage build dynasties (head_preference).
+# Look at largest_dynasty and max_lineage_generation in summary.csv.
+#
+#   python -m academy sweep experiments/teachers.toml
+
+[experiment]
+name = "teachers"
+seeds = 4
+base = "../configs/baseline.toml"
+
+[sweep]
+eta_teacher = [0.0, 2.0, 5.0]
+head_preference = [0.0, 10.0, 40.0]

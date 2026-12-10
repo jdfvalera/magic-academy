@@ -1,0 +1,18 @@
+# Do old families crowd out outsiders? Push the branching number (admitted children per alumnus)
+# above 1 with a big legacy bonus and eager children, and watch legacy_share_final and
+# founding_houses_surviving. surname_rule "famous" keeps the famous parent's family name.
+#
+#   python -m academy sweep experiments/old_families.toml
+
+[experiment]
+name = "old_families"
+seeds = 4
+base = "../configs/baseline.toml"
+
+[settings]
+years = 300
+
+[sweep]
+legacy_bonus = [0.0, 5.0, 30.0]
+child_apply_prob = [0.4, 1.0]
+surname_rule = ["random", "famous"]

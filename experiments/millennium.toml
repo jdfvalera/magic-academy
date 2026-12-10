@@ -1,0 +1,16 @@
+# How many founding families survive 1000 years? (slow: ~12 s per run)
+# Compare founding_houses_surviving, largest_house, max_lineage_generation, extinctions/revivals.
+#
+#   python -m academy sweep experiments/millennium.toml
+
+[experiment]
+name = "millennium"
+seeds = 3
+base = "../configs/baseline.toml"
+
+[settings]
+years = 1000
+
+[sweep]
+child_apply_prob = [0.4, 1.0]
+surname_rule = ["random", "famous"]

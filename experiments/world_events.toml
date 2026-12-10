@@ -1,0 +1,16 @@
+# Does a turbulent outside world keep the academy from settling into one dominant magic?
+# saturation_strength: how much a flooded job market devalues each graduate.
+#
+#   python -m academy sweep experiments/world_events.toml
+
+[experiment]
+name = "world_events"
+seeds = 4
+base = "../configs/baseline.toml"
+
+[settings]
+years = 150
+
+[sweep]
+world_event_rate = [0.0, 0.12, 0.3]
+saturation_strength = [0.0, 0.8]

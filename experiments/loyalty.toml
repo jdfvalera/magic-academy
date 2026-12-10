@@ -1,0 +1,14 @@
+# How loyal are students to their first major, and does it matter for flourishing?
+# Lower switch_margin = easier to switch. Stronger eta_success = doing well in an
+# elective pulls harder.
+#
+#   python -m academy sweep experiments/loyalty.toml
+
+[experiment]
+name = "loyalty"
+seeds = 3
+base = "../configs/baseline.toml"
+
+[sweep]
+switch_margin = [5.0, 15.0, 30.0]
+eta_success = [1.0, 2.0, 4.0]

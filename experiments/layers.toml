@@ -1,0 +1,52 @@
+# What does each layer of the academy change? Adds the systems one at a time (DESIGN §14).
+#
+#   python -m academy sweep experiments/layers.toml
+
+[experiment]
+name = "layers"
+seeds = 5
+base = "../configs/baseline.toml"
+
+[variants.v0_core]
+enable_families = false
+enable_social = false
+enable_teachers = false
+enable_wealth = false
+enable_tournament = false
+enable_world = false
+enable_incidents = false
+
+[variants.v1_social]
+enable_families = false
+enable_teachers = false
+enable_wealth = false
+enable_tournament = false
+enable_world = false
+enable_incidents = false
+
+[variants.v2_teachers]
+enable_families = false
+enable_wealth = false
+enable_tournament = false
+enable_world = false
+enable_incidents = false
+
+[variants.v3_wealth]
+enable_families = false
+enable_tournament = false
+enable_world = false
+enable_incidents = false
+
+[variants.v4_tournament]
+enable_families = false
+enable_world = false
+enable_incidents = false
+
+[variants.v5_world]
+enable_families = false
+enable_incidents = false
+
+[variants.v6_incidents]
+enable_families = false
+
+[variants.v6_5_families]

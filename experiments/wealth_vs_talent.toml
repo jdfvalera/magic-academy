@@ -1,0 +1,14 @@
+# Does family wealth decide who masters magic (and which magics flourish) more than talent does?
+# Compare master_rate_rich vs master_rate_poor and wealth_master_corr vs mana_master_corr
+# in summary.csv.
+#
+#   python -m academy sweep experiments/wealth_vs_talent.toml
+
+[experiment]
+name = "wealth_vs_talent"
+seeds = 4
+base = "../configs/baseline.toml"
+
+[sweep]
+tutoring_bonus = [0.0, 0.3, 1.0]
+n_scholarships = [0, 3, 10]

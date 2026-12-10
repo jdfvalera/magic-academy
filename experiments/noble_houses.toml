@@ -1,0 +1,16 @@
+# Does magic become hereditary — do "noble houses" form?
+#   affinity_heritability: how much a child's innate affinity copies their parents'
+#   child_apply_prob:      how many alumni children apply (drives legacy share and the branching number)
+# Look at hereditary_major_rate, effective_depts_mean, legacy_share_mean, largest_house and
+# admitted_children_per_alumnus (the branching number: < 1 outsiders persist, > 1 old families take over).
+#
+#   python -m academy sweep experiments/noble_houses.toml
+
+[experiment]
+name = "noble_houses"
+seeds = 4
+base = "../configs/baseline.toml"
+
+[sweep]
+affinity_heritability = [0.0, 0.5, 0.9]
+child_apply_prob = [0.2, 0.4, 0.8]

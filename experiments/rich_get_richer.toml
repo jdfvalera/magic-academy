@@ -1,0 +1,18 @@
+# Does a strong prestige loop let one department take over,
+# and can crowding (overloaded teachers) hold it back?
+#
+#   python -m academy sweep experiments/rich_get_richer.toml
+
+[experiment]
+name = "rich_get_richer"
+seeds = 3
+base = "../configs/baseline.toml"   # start from these settings (relative to this file)
+
+# Settings fixed for every run in this experiment
+[settings]
+years = 150
+
+# Every combination of these lists is run once per seed: 4 × 3 settings × 3 seeds = 36 runs
+[sweep]
+w_prestige = [0.0, 0.5, 2.0, 5.0]
+crowding_strength = [0.0, 1.0, 3.0]

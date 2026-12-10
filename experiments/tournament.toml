@@ -1,0 +1,15 @@
+# The duel matrix is balanced, yet some magics win far more titles. Hypothesis: Necromancy's
+# stigma keeps it weak, which removes one of Conjuration's two bad matchups and one of
+# Abjuration's two good ones. Compare tournament_top_dept and the per-run yearly.csv
+# tournament_titles with and without Necromancy's stigma.
+#
+#   python -m academy sweep experiments/tournament.toml
+
+[experiment]
+name = "tournament"
+seeds = 6
+base = "../configs/baseline.toml"
+
+[sweep]
+"stigma.Necromancy" = [0.0, 0.8]
+tournament_shock = [0.0, 1.0, 3.0]

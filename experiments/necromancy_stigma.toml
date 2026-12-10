@@ -1,0 +1,11 @@
+# How much does stigma keep Necromancy small?
+#
+#   python -m academy sweep experiments/necromancy_stigma.toml
+
+[experiment]
+name = "necromancy_stigma"
+seeds = 4
+base = "../configs/baseline.toml"
+
+[sweep]
+"stigma.Necromancy" = [0.0, 0.4, 0.8, 1.2]
