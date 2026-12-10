@@ -202,6 +202,21 @@ practitioners do and how the rest of the academy relates to them:
 | **Strangeness:** a magic few outsiders know becomes suspect — `strangeness` × (average familiarity − its familiarity) per year | **Forgetting:** stigma fades back toward 0 (`stigma_reversion`) |
 | **Class prejudice:** a magic practiced mostly by poorer students — `class_prejudice` × (average wealth − its practitioners' wealth) | **Famous alumni** (`famous_stigma_drop`) |
 
+**Lasting change (both modes).** Stigma drifts back toward a *baseline*; big societal shifts move the
+baseline itself, so stigma is path-dependent:
+- **Usefulness breeds acceptance:** each year a magic is in demand because of world events, its stigma
+  and baseline fall by `demand_acceptance` × (demand − 1). (Demand from discoveries doesn't count.)
+- **The Long Night** (a rarer world event, `long_night_weight`): darkness falls and the realm turns to
+  one magic — Necromancy in preset mode, the most stigmatized magic in emergent mode. Its demand soars
+  (`long_night_demand`) and its stigma eases while the night lasts; when it ends, the magic is honored
+  as the realm's savior (−`long_night_relief`, lasting).
+- **Moral panics**, political intrigue (Enchantment) and **forbidden-magic scandals** push the baseline
+  up. Since forbidden-magic scandals are likelier the more stigmatized a magic is, fear can sustain
+  itself: a feared magic goes underground and stays feared; an accepted one tends to stay accepted.
+
+In preset mode over 1000 years, Necromancy ends anywhere from fully accepted to still feared,
+depending on the history (8 seeds: stigma 0.01–0.96 in the last 50 years).
+
 Feedback loops: stigma makes forbidden-magic scandals likelier (a self-fulfilling prophecy), and a
 **moral panic** turns on whichever two magics are already most distrusted (in preset mode it targets
 Necromancy and Enchantment). What still differs between magics is physical, not social: accident
@@ -341,6 +356,7 @@ Each magic has a **demand** level (0–2, baseline 1). Demand affects:
 | Age of exploration | Conjuration (teleport), Divination (scrying) | |
 | Moral panic | — | stigma ↑ for Necromancy / Enchantment |
 | Royal patronage | one random magic favored by the ruler | |
+| The Long Night (rarer) | one magic: Necromancy (preset) or the most stigmatized (emergent) | stigma eases while it lasts; afterwards that magic is honored as the realm's savior (lasting stigma drop) |
 
 **Endogenous effects** (driven by the academy itself):
 - **Market saturation:** too many alumni of one magic → each graduate's job value drops (➖).

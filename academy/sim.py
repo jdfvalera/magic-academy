@@ -62,6 +62,7 @@ class Academy:
         self.stigma_temp = np.zeros(N_DEPTS)         # from active world events
         self.cost = np.array([cfg.material_cost[d] for d in DEPARTMENTS], dtype=float)
         self.demand = np.ones(N_DEPTS)
+        self.event_demand = np.ones(N_DEPTS)
         self.spill = np.zeros(N_DEPTS)               # demand boost from discoveries
         self.world_events: list[dict] = []
         self.market: list[np.ndarray] = []           # graduates per year per magic
@@ -121,6 +122,11 @@ class Academy:
             if self.cfg.stigma_mode == "emergent":   # practitioners' misdeeds stain their magic
                 self.stigma[IDX[data["dept"]]] += self.cfg.scandal_stigma
         self.events.append({"year": self.year, "term": self.term, "type": type_, **data})
+
+    def shift_stigma(self, delta: np.ndarray) -> None:
+        """A lasting change: moves both current stigma and the baseline it drifts back toward."""
+        self.stigma = np.clip(self.stigma + delta, 0.0, 1.5)
+        self.stigma_base = np.clip(self.stigma_base + delta, 0.0, 1.5)
 
     def eff_stigma(self) -> np.ndarray:
         return np.clip(self.stigma + self.stigma_temp, 0.0, 1.5)
@@ -562,6 +568,8 @@ class Academy:
                          + (1 - cfg.prestige_memory) * (self.glory + cfg.prestige_per_master * self.c_masters))
         self.prestige = np.maximum(self.prestige, -50.0)
         self._familiarity_and_stigma()
+        if cfg.enable_world:   # usefulness breeds acceptance: magics the world needs become accepted
+            self.shift_stigma(-cfg.demand_acceptance * np.maximum(self.event_demand - 1, 0))
         self.stigma = np.clip(self.stigma + cfg.stigma_reversion * (self.stigma_base - self.stigma), 0, 1.5)
         self._stigma_milestones()
         if cfg.enable_tournament:

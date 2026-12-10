@@ -158,7 +158,7 @@ Each system can be switched off (`enable_* = false`) so you can see what it chan
 | v2 | `enable_teachers` | Teaching ability and charisma; **mentorship**; the most renowned teacher is **head**; hiring top graduates (heads favor their own line); slots grow with enrollment; empty departments can hire a **wandering master** |
 | v3 | `enable_wealth` | Tutoring, material costs, scholarships, family pressure (rich → prestige, poor → job demand), money stress, **dropout** |
 | v4 | `enable_tournament` | The yearly **Interdepartmental Tournament** (below): glory, fame, spectators' affinity shifts, injuries, rivalries, **counter-spells** |
-| v5 | `enable_world` | **Job demand** per magic, **world events** (war, plague, famine, trade boom, political intrigue, monster incursion, age of exploration, moral panic, royal patronage), **market saturation** (a flood of graduates in one magic lowers each one's value), alumni careers and famous alumni |
+| v5 | `enable_world` | **Job demand** per magic, **world events** (war, plague, famine, trade boom, political intrigue, monster incursion, age of exploration, moral panic, royal patronage, and the rare **Long Night**), **market saturation** (a flood of graduates in one magic lowers each one's value), alumni careers and famous alumni |
 | v6 | `enable_incidents` | **Spell discoveries** (pools get harder to mine, then slowly regrow; hybrid spells from two magics), **accidents**, **scandals** (bribery, cheating, forbidden magic, favoritism) |
 | v6.5 | `enable_families` | Lifespans, adult lives, marriage, children with inherited mana/affinity/wealth, **legacy admissions**, houses, SQLite, follow mode |
 | v7 | viewer | A browser viewer built around following one life, then their heirs |
@@ -183,7 +183,15 @@ what practitioners do and how the rest of the academy relates to them:
 | **Class prejudice**: a magic practiced mostly by poorer students is looked down on (`class_prejudice`) | **Famous alumni** |
 
 Feedback loops: stigma makes forbidden-magic scandals likelier (a self-fulfilling prophecy), and a
-**moral panic** turns on whichever two magics are already most distrusted. The chronicle marks when a
+**moral panic** turns on whichever two magics are already most distrusted.
+
+**Stigma can change for good (both modes).** Stigma drifts back toward a baseline, and big shifts move
+that baseline: **usefulness breeds acceptance** (while world events make a magic needed, its stigma
+falls for good), **The Long Night** (a rare world event: darkness falls and the realm turns to
+Necromancy — or, in emergent mode, the most stigmatized magic — which is honored as the realm's savior
+when it ends), versus **moral panics** and **forbidden-magic scandals**, which push it back up. Since
+feared magics have more forbidden-magic scandals, fear can sustain itself — so some histories redeem
+Necromancy and others never do. The chronicle marks when a
 magic becomes **feared** (stigma ≥ 0.5) and when the fear **fades** (below 0.25).
 
 ```bash
@@ -587,6 +595,10 @@ Every setting with its default, generated from [`academy/config.py`](academy/con
 | Setting | Default | What it does |
 |---|---|---|
 | `world_event_rate` | 0.12 | chance per year a new world event begins |
+| `demand_acceptance` | 0.01 | "usefulness breeds acceptance": lasting yearly stigma drop per unit of world-event demand above 1 (also lowers the stigma baseline) |
+| `long_night_weight` | 0.5 | how often The Long Night is picked vs other world events (others = 1) |
+| `long_night_demand` | 1 | demand boost for the magic the realm turns to in The Long Night |
+| `long_night_relief` | 0.2 | lasting stigma drop when that magic is honored as the realm's savior |
 | `event_min_years` | 2 | shortest world event |
 | `event_max_years` | 10 | longest world event |
 | `market_window` | 10 | years of alumni competing for the same jobs |

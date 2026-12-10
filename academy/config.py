@@ -196,6 +196,11 @@ class Config:
 
     # --- outside world (§10) ---
     world_event_rate: float = 0.12         # chance per year a new world event begins
+    demand_acceptance: float = 0.01        # "usefulness breeds acceptance": lasting yearly stigma drop per unit of
+                                           # world-event demand above 1 (also lowers the stigma baseline)
+    long_night_weight: float = 0.5         # how often The Long Night is picked vs other world events (others = 1)
+    long_night_demand: float = 1.0         # demand boost for the magic the realm turns to in The Long Night
+    long_night_relief: float = 0.2         # lasting stigma drop when that magic is honored as the realm's savior
     event_min_years: int = 2  # shortest world event
     event_max_years: int = 10  # longest world event
     market_window: int = 10                # years of alumni competing for the same jobs

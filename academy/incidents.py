@@ -134,7 +134,9 @@ def forbidden_magic(ac: "Academy") -> np.ndarray:
             continue
         if rng.random() < cfg.forbidden_rate * stig[m] * min(len(strong), 5) / 5:
             i = int(rng.choice(strong))
-            ac.stigma[m] += 0.05
+            bump = np.zeros(N_DEPTS)
+            bump[m] = 0.05
+            ac.shift_stigma(bump)   # a lasting shock: fear of a magic gone underground feeds itself
             ac.glory[m] -= cfg.scandal_glory
             gone = rng.random() < 0.5
             expel[i] = gone

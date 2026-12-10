@@ -46,7 +46,11 @@ def _event_detail(e: dict) -> str:
     d = e.get("detail")
     if not d:
         return ""
-    return f" favoring {d}" if e["name"] == "Royal patronage" else f" {d}"
+    if e["name"] == "Royal patronage":
+        return f" favoring {d}"
+    if e["name"] == "The Long Night":
+        return f": darkness falls, and the realm turns to {d}"
+    return f" {d}"
 
 
 def _summary(ac: "Academy", yearly: pd.DataFrame) -> list[str]:
@@ -163,7 +167,10 @@ def _year_lines(evs: list[dict]) -> list[str]:
                if e.get("demand_up") and e["name"] != "Royal patronage" else "")
         add(f"🌍 **{e['name']}{what}** begins in the wider world.{ups}")
     for e in by["world_event_ends"]:
-        add(f"The {e['name'].lower()} comes to an end.")
+        if e.get("savior"):
+            add(f"🌅 **The Long Night ends. {e['savior']} is honored as the realm's savior**, and its stigma falls.")
+        else:
+            add(f"The {e['name'].lower().removeprefix('the ')} comes to an end.")
     for e in by["prodigy_arrives"]:
         tie = (f" Torn between {e['n_tied']} magics, they chose **{e['dept']}**."
                if e["n_tied"] > 1 else f" They enrolled in **{e['dept']}**.")
@@ -281,6 +288,9 @@ def _decade_lines(evs: list[dict], ac: "Academy") -> list[str]:
     add = out.append
     for e in by["world_event"]:
         add(f"🌍 {e['name']}{_event_detail(e)} began (year {e['year']}, {e['years']} years).")
+    for e in by["world_event_ends"]:
+        if e.get("savior"):
+            add(f"🌅 The Long Night ended; {e['savior']} was honored as the realm's savior (year {e['year']}).")
     for t in ("stigma_feared", "stigma_fades"):
         for e in by[t]:
             add(_year_lines([e])[0].rstrip(".") + f" (year {e['year']}).")
