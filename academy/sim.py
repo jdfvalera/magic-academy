@@ -672,14 +672,20 @@ class Academy:
             ri = self.R.argmax(axis=1)
             S[:, 10] = np.where(self.R[rows, ri] > 0, s.id[ri], -1)
         S[:, 11] = s.discoveries
+        # magic stats per student: skill in each of the 8 magics, then affinity for each (0–100 bytes)
+        M = np.empty((n, 2 * N_DEPTS), dtype=np.uint8)
+        M[:, :N_DEPTS] = np.clip(np.round(s.skill), 0, 100)
+        M[:, N_DEPTS:] = np.clip(np.round(s.affinity), 0, 100)
         heads = set(self.head_id)
-        TC = np.array([[t.id, t.dept, int(t.id in heads)] for t in self.teachers], dtype=np.int32).reshape(-1, 3)
+        # teachers: person id, department, head?, teaching ability, charisma, renown
+        TC = np.array([[t.id, t.dept, int(t.id in heads), round(t.ability * 100), round(t.charisma * 100),
+                        round(t.renown)] for t in self.teachers], dtype=np.int32).reshape(-1, 6)
         fac = teachers.faculty_counts(self)
         stig = self.eff_stigma()
         Dm = np.array([[(s.major == m).sum(), fac[m], self.prestige[m], stig[m] * 100, self.demand[m] * 100]
                        for m in range(N_DEPTS)], dtype=np.float32)
         self.snapshots.append({
-            "y": self.year, "t": self.term, "S": S, "TC": TC, "D": Dm,
+            "y": self.year, "t": self.term, "S": S, "M": M, "TC": TC, "D": Dm,
             "w": [e["name"] + (f" ({e['detail']})" if e.get("detail") else "") for e in self.world_events],
         })
 

@@ -491,7 +491,10 @@ chart, department table and chronicle feed — all organized around **follow mod
 someone (or click a dot), and a panel shows their status this year, a clickable life timeline,
 their family (parents, spouse, children ★ attended) and teaching lineage (mentors, protégés). Their
 relatives glow gold on campus. When they die, the viewer can continue automatically with their heir
-(children first or protégés first). Long runs show a window of years (default: the last 200, or the
+(children first or protégés first). Clicking anyone shows their skill and affinity in all 8 magics,
+term by term (snapshots store 16 bytes of magic stats per student). **Lineage rings** mark everyone in
+a chosen person's family line, teaching line, or both, with a panel tracking how many of the line are
+at the academy and across which departments over time. Long runs show a window of years (default: the last 200, or the
 followed lives) with one frame per year beyond 250 years.
 
 ---

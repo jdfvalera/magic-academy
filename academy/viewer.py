@@ -6,6 +6,7 @@ yearly.csv. The viewer shows a window of years; long runs are thinned to one fra
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 import re
@@ -68,7 +69,8 @@ def build_viewer(run_dir: str | Path, focus: list[int] | None = None, start: int
         sel = sel[terms[sel] == terms.max()]
 
     S, TC, s_off, t_off, Dm = z["S"], z["TC"], z["s_off"], z["t_off"], z["D"]
-    frames = {"y": [], "t": [], "S": [], "TC": [], "D": [], "W": []}
+    Mag = z["M"] if "M" in z.files else None            # older runs have no per-magic stats
+    frames = {"y": [], "t": [], "S": [], "M": [], "TC": [], "D": [], "W": []}
     seen: set[int] = set()
     for f in sel:
         s = S[s_off[f]:s_off[f + 1]]
@@ -76,6 +78,9 @@ def build_viewer(run_dir: str | Path, focus: list[int] | None = None, start: int
         frames["y"].append(int(years[f]))
         frames["t"].append(int(terms[f]))
         frames["S"].append(s.ravel().tolist())
+        # per-magic skill & affinity as raw bytes (16 per student), base64 to keep the file small
+        frames["M"].append(base64.b64encode(Mag[s_off[f]:s_off[f + 1]].tobytes()).decode()
+                           if Mag is not None else "")
         frames["TC"].append(tc.ravel().tolist())
         frames["D"].append([[round(float(v), 1) for v in row] for row in Dm[f]])
         frames["W"].append(json.loads(str(z["world"][f])))
@@ -137,7 +142,8 @@ def build_viewer(run_dir: str | Path, focus: list[int] | None = None, start: int
 
     data = {
         "name": run_dir.name, "departments": DEPARTMENTS, "colors": [COLORS[d] for d in DEPARTMENTS],
-        "window": [start, end], "frames": frames, "stride": int(S.shape[1]),
+        "window": [start, end], "frames": frames, "stride": int(S.shape[1]), "tc_stride": int(TC.shape[1]),
+        "has_stats": Mag is not None,
         "people_cols": cols, "people": people, "timelines": timelines,
         "focus": focus, "notable": {k: [[pid, why] for pid, why in v if pid in people] for k, v in notable.items()},
         "shares": {"years": [int(y) for y in shares.index],

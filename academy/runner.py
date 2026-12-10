@@ -189,8 +189,9 @@ def save_snapshots(academy: Academy, path: Path) -> None:
     TC = np.concatenate([f["TC"] for f in snaps])
     s_off = np.cumsum([0] + [len(f["S"]) for f in snaps])
     t_off = np.cumsum([0] + [len(f["TC"]) for f in snaps])
+    M = np.concatenate([f["M"] for f in snaps])   # rows align with S
     np.savez_compressed(
-        path, S=S, TC=TC, s_off=s_off, t_off=t_off,
+        path, S=S, M=M, TC=TC, s_off=s_off, t_off=t_off,
         D=np.stack([f["D"] for f in snaps]),
         year=np.array([f["y"] for f in snaps]), term=np.array([f["t"] for f in snaps]),
         world=np.array([json.dumps(f["w"]) for f in snaps]),

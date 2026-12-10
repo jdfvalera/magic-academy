@@ -249,9 +249,18 @@ python -m academy view --from 400 --to 600         # choose which years the view
   or pick from "People worth following" — the panel shows their status this year, a clickable life
   timeline, their family and teaching lineage (click anyone to follow them instead) and an heir
   picker; their relatives glow gold on campus. With "continue with heir at death", playback hands
-  off to the heir automatically. Controls: Play/Pause (space), ◀ ▶ (arrow keys), timeline slider,
-  speed 0.5×–8×. Windows longer than 250 years use one frame per year; the default window for long
-  runs is the last 200 years.
+  off to the heir automatically.
+- **Magic stats:** clicking anyone shows their **skill and affinity in all 8 magics** (bars, with
+  their mana cap marked), updating every term as they take classes — or, for graduates, as of
+  their last term. Teachers also show teaching ability, charisma and renown.
+- **Lineage rings:** press **💍 Ring their lineage** on a followed person to put a colored ring on
+  everyone in their **family line** (all descendants), **teaching line** (protégés of protégés…), or
+  both. The *Lineages on campus* card shows how many of the line are at the academy right now, how
+  they're spread across departments (colored bar), and a chart of the line's presence over the whole
+  window by department — so you can see how deep a family reaches into the school and how dispersed
+  it is. Up to 3 lineages at once, each with its own ring color.
+- Controls: Play/Pause (space), ◀ ▶ (arrow keys), timeline slider, speed 0.5×–8×. Windows longer
+  than 250 years use one frame per year; the default window for long runs is the last 200 years.
 
 ---
 
